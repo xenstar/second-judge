@@ -1,11 +1,11 @@
 ---
 id: JM-91
 title: Polish README release-facing copy
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-19T17:37:52Z'
-updated_date: '2026-12-19T17:53:03Z'
+updated_date: '2026-12-19T18:06:35Z'
 labels: []
 milestone: m-0
 dependencies: []
@@ -36,3 +36,22 @@ Tighten the English and Simplified Chinese README Features lists into short, ben
 <!-- SECTION:NOTES:BEGIN -->
 Checked release files against the 21 completed tasks. v0.18.0 covers JM-80, JM-82.1, and JM-84; v0.19.0 covers JM-86, JM-87, and JM-88; v0.20.0 covers the OpenCode Task Guard umbrella (JM-89 and closed subtasks) plus Codex Task Guard. Removed the internal benchmark/scorecard bullet from the Features list. Applied direct-response-copy and copy-chief to rewrite the Features list in both README languages as eight short, benefit-first bullets, then moved trajectory evaluation and guard reports into a collapsed Optional block below each list. Preserved benchmark links, factual limits, and technical trajectory details. Live website returned HTTP 200 with the current title; no website change needed.
 <!-- SECTION:NOTES:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: @boss
+created: 2026-12-19T18:06:35Z
+
+---
+
+User reviewed the revised copy and approved shipping it on 2026-12-20.
+
+---
+<!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Rewrote the English and Simplified Chinese README Features lists into eight concise, benefit-first bullets using direct-response-copy and copy-chief. Removed the internal benchmark bullet and moved optional trajectory evaluation and guard reports into a collapsed block below each list. Preserved benchmark links, release coverage findings, and technical trajectory details; no website changes were needed. PR #22 CI passed and checks were clean.
+<!-- SECTION:FINAL_SUMMARY:END -->
