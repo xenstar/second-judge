@@ -1,13 +1,25 @@
 ---
 id: JM-84
 title: Fix recurring Second Judge tool validation and invocation failures
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-17T16:47:07Z'
-updated_date: '2026-12-18T04:45:49Z'
+updated_date: '2026-12-19T17:23:47Z'
 labels: []
 dependencies: []
+modified_files:
+  - src/lib.ts
+  - src/provider.ts
+  - src/server.ts
+  - src/trajectory.ts
+  - test/mock.test.mjs
+  - test/trajectory.test.mjs
+  - test/unit.test.mjs
+  - docs/CONFIGURATION.md
+  - docs/TOOLS.md
+  - plugins/secondjudge/skills/secondjudge/reference/tools.md
+  - skills/secondjudge/reference/tools.md
 priority: high
 type: bug
 ordinal: 84000
@@ -103,10 +115,12 @@ Completion gate on final branch (a86bb6e), 2026-12-17T19:54Z: secondjudge_gate r
 Gate rerun at user request, 2026-12-17T20:03Z on d6f7c5e: same outcome. Claim verification: 9/9 verified (auto, confidence 0.94-1.0). Per-file patch review: 10 files escalate and 2 review (composite 0.842, safe_to_apply 0.57). Reason codes again confidence-only (rubric confidences below thresholds, e.g. task-file correctness/spec_match 0.24/0.16, src test_gap confidence 0.16-0.37 on provider/server/trajectory, blast_radius 0-0.41 on several docs/src files); no contradicted requirement or defect reason code returned. Task stays In Progress.
 
 2026-12-18: Merged task-JM-84 into main and rebuilt the shared HTTP server (MAX_REQUIREMENTS is now 8 in the live dist). Restarted the loopback HTTP server; direct MCP live checks passed: secondjudge_decide with 5 requirements + mixed evidence array + uppercase-initial candidate IDs completed (requirements_checked 5); secondjudge_gate with mixed string/object evidence array returned action auto with 2/2 claims verified. New failures stopped after restart. Task left In Progress pending an accepted completion gate receipt.
+
+Backlog cleanup audit (2026-12-19): All acceptance criteria and DoD items were already verified, implementation is on main and released, and the post-fix live checks recorded above showed no recurrence. The earlier automated gate verified the completion claims but escalated its per-file patch review on confidence-only thresholds; no auto-accept is claimed. Current main build, typecheck, and full npm test pass (527/527). Owner explicitly directed completed backlog items be marked Done on 2026-12-19.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Fixed all reproduced validation and invocation failure classes: requirements limit/contract (3 -> 8), evidence shapes and decide evidence cap, candidate ID handling, explicit required-field/alias guidance, gate diff/files exclusivity, trajectory instructions, screen text/media wording, and safe connectivity classification for provider failures. Added synthetic Codex/OpenCode-shaped regression tests and updated docs/skill copies. Build, typecheck, and full test suite pass (443/443). Post-fix live verification through the shared loopback HTTP MCP endpoint: representative Codex decide/gate calls and an OpenCode decide call with 4-5 requirements, mixed evidence arrays and uppercase-initial candidate IDs succeeded, and the private diagnostic rescan showed 0 new failures after the fixed build went live (stored baseline 29 -> 30 includes one pre-swap record at 19:27:11Z). Changed files: backlog/tasks/jm-84 - Fix-recurring-Second-Judge-tool-validation-and-invocation-failures.md, docs/CONFIGURATION.md, docs/TOOLS.md, plugins/secondjudge/skills/secondjudge/reference/tools.md, skills/secondjudge/reference/tools.md, src/lib.ts, src/provider.ts, src/server.ts, src/trajectory.ts, test/mock.test.mjs, test/trajectory.test.mjs, test/unit.test.mjs.
+Fixed all reproduced Second Judge validation/invocation failure classes: requirements limit and contract (3 -> 8), evidence shapes and decide evidence cap, candidate IDs, required-field/alias guidance, gate evidence exclusivity, trajectory instructions, screen text/media wording, and safe connectivity classification. Synthetic Codex/OpenCode regression tests and live client checks passed, with zero new failures after the fixed server went live. Merged and released; current full suite passes 527/527.
 <!-- SECTION:FINAL_SUMMARY:END -->

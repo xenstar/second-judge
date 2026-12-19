@@ -5,13 +5,29 @@ status: Done
 assignee:
   - '@opencode'
 created_date: '2026-12-19T11:00:55Z'
-updated_date: '2026-12-19T17:13:56Z'
+updated_date: '2026-12-19T17:25:30Z'
 labels:
   - hooks
   - codex
   - task-guard
 milestone: m-0
 dependencies: []
+modified_files:
+  - plugins/secondjudge/scripts/gate.mjs
+  - plugins/secondjudge/scripts/task-guard.js
+  - plugins/secondjudge/scripts/task-guard-decision.js
+  - plugins/secondjudge/scripts/package.json
+  - test/codex-task-guard.test.mjs
+  - package.json
+  - package-lock.json
+  - CHANGELOG.md
+  - README.md
+  - docs/install/codex.md
+  - docs/install/README.md
+  - .github/workflows/ci.yml
+  - plugins/secondjudge/plugin.json
+  - plugins/secondjudge/.codex-plugin/plugin.json
+  - backlog/tasks/jm-90 - Port-Task-Guard-to-the-Codex-plugin-hooks.md
 priority: high
 type: feature
 ordinal: 106000
