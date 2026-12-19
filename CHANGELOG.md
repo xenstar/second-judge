@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.0
+
+### Added
+
+- Made OpenCode Task Guard prompt-driven and enabled it by default. It detects stalled or cyclic tool work locally, tracks whether delivered warnings recover or continue looping, and runs capped Jev drift checks at milestones and anomalies when a decision-model key is available. Added local outcome reporting and paired benchmark tooling (JM-89).
+- Ported Task Guard to the Codex hook plugin under `plugins/secondjudge/`: persisted objective, transcript-aware shell failure detection, local PostToolUse advisories, capped Jev drift checks, Stop cleanup, and `task_guard_*` audit records. Task Guard is on by default; set `SECONDJUDGE_TASK_GUARD=0` to disable it or `SECONDJUDGE_TASK_GUARD_DRIFT=0` for local-only advisories (JM-90).
+
 ## 0.19.0
 
 ### Added
