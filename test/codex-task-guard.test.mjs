@@ -84,6 +84,13 @@ function okPayload(sid, name = "echo ok") {
   };
 }
 
+function writeTranscript(name, records) {
+  const file = path.join(tmpRoot, "transcripts", name + ".jsonl");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, records.map((record) => JSON.stringify(record)).join("\n") + "\n", "utf8");
+  return file;
+}
+
 test("Codex Task Guard helper copies stay byte-identical to the OpenCode sources", () => {
   for (const file of ["task-guard.js", "task-guard-decision.js"]) {
     const codex = fs.readFileSync(path.join(pluginRoot, "scripts", file));
@@ -100,6 +107,12 @@ test("Task Guard response helpers and follow-up detection cover Codex payload sh
   assert.equal(toolResponseFailed({ output: "ok", metadata: { exit_code: 0 } }), false);
   assert.equal(toolResponseFailed({ isError: true }), true);
   assert.equal(toolResponseFailed("plain output"), false);
+  assert.equal(toolResponseFailed("Chunk ID: 91a27d\nProcess exited with code 1\nOriginal token count: 4\nOutput:\ntg-self-test\n"), true);
+  assert.equal(toolResponseFailed("Process exited with code 0\nOutput:\nok\n"), false);
+  assert.equal(toolResponseFailed({ output: "Process exited with code 1\nOutput:\ntg-self-test\n" }), true);
+  assert.equal(toolResponseFailed({ content: [{ type: "text", text: "Process exited with code 2" }] }), false);
+  assert.equal(toolResponseFailed('{"output":"Process exited with code 1"}'), false);
+  assert.equal(toolResponseFailed("diff --git a/x b/x\n+Process exited with code 1\nOutput:\nexample\n"), false);
   assert.equal(toolResponseText("plain"), "plain");
   assert.equal(toolResponseText({ output: "out", metadata: { exit_code: 0 } }), "out");
   assert.equal(toolResponseText({ output: { output: "nested" } }), "nested");
@@ -171,6 +184,119 @@ test("PostToolUse delivers a local stall advisory and tracks continued loops", (
   assert.equal(summary.warnings.detected >= 1, true);
   assert.equal(summary.warnings.delivered >= 1, true);
   assert.equal(summary.warnings.ignored >= 1, true);
+});
+
+test("Codex transcript exit statuses trigger a local stall warning", () => {
+  const env = envFor("local-string", { SECONDJUDGE_TASK_GUARD_DRIFT: "0" });
+  submit("s-local-string", "Run the failing shell command three times", env);
+  const command = "node -e \"console.error('tg-self-test'); process.exit(1)\"";
+  const transcript = writeTranscript(
+    "failed-shell",
+    [1, 2, 3].map((attempt) => ({
+      type: "event_msg",
+      payload: {
+        type: "item_completed",
+        item: {
+          type: "CommandExecution",
+          id: "call-failed-" + attempt,
+          status: "failed",
+          aggregated_output: "tg-self-test\n",
+          exit_code: 1,
+        },
+      },
+    })),
+  );
+  const payload = (attempt) => ({
+    session_id: "s-local-string",
+    cwd: repoRoot,
+    tool_name: "bash",
+    tool_input: { command },
+    tool_response: "tg-self-test\n",
+    tool_use_id: "call-failed-" + attempt,
+    transcript_path: transcript,
+  });
+  assert.equal(runHook("post-tool-use", payload(1), env), null);
+  assert.equal(runHook("post-tool-use", payload(2), env), null);
+  const third = runHook("post-tool-use", payload(3), env);
+  assert.ok(third);
+  assert.match(third.hookSpecificOutput.additionalContext, /\[Second Judge Task Guard\]/);
+  assert.match(third.hookSpecificOutput.additionalContext, /3 identical failing attempts/);
+  const summary = readAudit(env);
+  assert.equal(summary.some((r) => r.type === "task_guard_advisory" && r.warningType === "repeated_failure"), true);
+  assert.equal(summary.some((r) => r.type === "task_guard_warning_delivered" && r.source === "local"), true);
+});
+
+test("successful and unavailable transcripts fail open without false failures", () => {
+  const successEnv = envFor("transcript-success", { SECONDJUDGE_TASK_GUARD_DRIFT: "0" });
+  submit("s-transcript-success", "Run the command", successEnv);
+  const successTranscript = writeTranscript(
+    "successful-shell",
+    [1, 2, 3].map((attempt) => ({
+      type: "event_msg",
+      payload: {
+        type: "item_completed",
+        item: {
+          type: "CommandExecution",
+          id: "call-success-" + attempt,
+          status: "completed",
+          aggregated_output: "ok\n",
+          exit_code: 0,
+        },
+      },
+    })),
+  );
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    runHook("post-tool-use", {
+      session_id: "s-transcript-success",
+      cwd: repoRoot,
+      tool_name: "bash",
+      tool_input: { command: "echo ok" },
+      tool_response: "ok\n",
+      tool_use_id: "call-success-" + attempt,
+      transcript_path: successTranscript,
+    }, successEnv);
+  }
+  assert.equal(loadGuardRecord("s-transcript-success", successEnv).guard.steps.every((step) => step.ok), true);
+  assert.equal(readAudit(successEnv).some((r) => r.warningType === "repeated_failure"), false);
+
+  for (const [name, transcript] of [
+    ["missing", path.join(tmpRoot, "transcripts", "does-not-exist.jsonl")],
+    ["malformed", writeTranscript("malformed", [{ type: "event_msg", payload: { text: "\"type\":\"item_completed\" \"item\":{\"id\":\"call-bad-1\"" } }])],
+  ]) {
+    const env = envFor("transcript-" + name, { SECONDJUDGE_TASK_GUARD_DRIFT: "0" });
+    const sid = "s-transcript-" + name;
+    submit(sid, "Run the command", env);
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      runHook("post-tool-use", {
+        session_id: sid,
+        cwd: repoRoot,
+        tool_name: "bash",
+        tool_input: { command: "echo ok" },
+        tool_response: "ok\n",
+        tool_use_id: "call-bad-" + attempt,
+        transcript_path: transcript,
+      }, env);
+    }
+    assert.equal(loadGuardRecord(sid, env).guard.steps.every((step) => step.ok), true);
+    assert.equal(readAudit(env).some((r) => r.warningType === "repeated_failure"), false);
+  }
+});
+
+test("exit-code phrases inside successful output are not treated as command failures", () => {
+  const env = envFor("spoofed-output", { SECONDJUDGE_TASK_GUARD_DRIFT: "0" });
+  submit("s-spoofed-output", "Inspect the documentation", env);
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    runHook("post-tool-use", {
+      session_id: "s-spoofed-output",
+      cwd: repoRoot,
+      tool_name: "bash",
+      tool_input: { command: "git diff" },
+      tool_response: "diff --git a/example.txt b/example.txt\n+Process exited with code 1\nOutput:\nexample\n",
+      tool_use_id: "call-spoofed-" + attempt,
+    }, env);
+  }
+  assert.equal(loadGuardRecord("s-spoofed-output", env).guard.steps.every((step) => step.ok), true);
+  assert.equal(readAudit(env).some((r) => r.warningType === "repeated_failure"), false);
 });
 
 test("a corrective edit followed by a successful retry marks a delivered warning recovered", () => {

@@ -54,6 +54,9 @@ export const ADJUDICATIVE_TOOL_RE = /(?:^|[._:\/-])(?:secondjudge[_-])?(?:gate|v
 const MCP_SERVER_PREFIX_RE = /^mcp__second[-_]?judge(?:__)?/i;
 
 const AUDIT_MAX_BYTES = 5 * 1024 * 1024;
+const TRANSCRIPT_TAIL_BYTES = 4 * 1024 * 1024;
+const CODEX_EXIT_HEADER_RE =
+  /^(?:Chunk ID:[^\r\n]*\r?\n)?(?:Wall time:[^\r\n]*\r?\n)?Process exited with code\s+(-?\d+)\r?\n(?:Original token count:[^\r\n]*\r?\n)?Output:\r?\n/;
 
 export function gateHome(env = process.env) {
   const custom = typeof env.SECONDJUDGE_GATE_HOME === "string" ? env.SECONDJUDGE_GATE_HOME.trim() : "";
@@ -225,31 +228,159 @@ export function isFollowUpPrompt(text) {
   return false;
 }
 
-export function toolResponseFailed(response) {
-  if (!response || typeof response !== "object") return false;
-  const check = (value) => {
-    if (!value || typeof value !== "object") return false;
-    if (value.ok === false || value.isError === true || value.success === false) return true;
-    if (value.status === "error" || value.status === "failed") return true;
-    if (typeof value.error === "string" && value.error.trim()) return true;
-    if (value.error && typeof value.error === "object") return true;
-    for (const key of ["exit", "exitCode", "exit_code", "returncode", "return_code"]) {
-      if (typeof value[key] === "number" && value[key] !== 0) return true;
+function exitCodeNumber(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && /^-?\d+$/.test(value.trim())) return Number(value.trim());
+  return null;
+}
+
+function textToolResponseState(text) {
+  if (typeof text !== "string" || !text.trim()) return undefined;
+  const trimmed = text.trim();
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed !== text) return toolResponseFailureState(parsed);
+    } catch {
+      // Not JSON; check for a Codex wrapper header below.
     }
-    return false;
-  };
-  if (check(response)) return true;
-  return check(response.metadata) || check(response.meta) || check(response.output);
+  }
+  const match = text.match(CODEX_EXIT_HEADER_RE);
+  if (!match) return undefined;
+  return Number(match[1]) !== 0;
+}
+
+function toolResponseFailureState(response, depth = 0) {
+  if (depth > 4) return undefined;
+  if (typeof response === "string") return textToolResponseState(response);
+  if (Array.isArray(response)) {
+    let sawSuccess = false;
+    for (const item of response) {
+      const state = toolResponseFailureState(item, depth + 1);
+      if (state === true) return true;
+      if (state === false) sawSuccess = true;
+    }
+    return sawSuccess ? false : undefined;
+  }
+  if (!response || typeof response !== "object") return undefined;
+  if (response.ok === false || response.isError === true || response.success === false) return true;
+  if (["error", "failed", "failure"].includes(String(response.status || "").toLowerCase())) return true;
+  if (typeof response.error === "string" && response.error.trim()) return true;
+  if (response.error && typeof response.error === "object") return true;
+  let sawSuccess =
+    response.ok === true ||
+    response.isError === false ||
+    response.success === true ||
+    ["completed", "ok", "passed", "success"].includes(String(response.status || "").toLowerCase());
+  for (const key of ["exit", "exitCode", "exit_code", "returncode", "return_code"]) {
+    const code = exitCodeNumber(response[key]);
+    if (code !== null) {
+      if (code !== 0) return true;
+      sawSuccess = true;
+    }
+  }
+  for (const key of ["output", "stdout", "stderr", "text", "aggregated_output", "result", "details", "data", "metadata", "meta", "error", "content"]) {
+    if (!(key in response)) continue;
+    const state = toolResponseFailureState(response[key], depth + 1);
+    if (state === true) return true;
+    if (state === false) sawSuccess = true;
+  }
+  return sawSuccess ? false : undefined;
+}
+
+export function toolResponseFailed(response) {
+  return toolResponseFailureState(response) === true;
+}
+
+function commandExecutionFailureState(item) {
+  if (!item || typeof item !== "object" || item.type !== "CommandExecution") return undefined;
+  const code = exitCodeNumber(item.exit_code ?? item.exitCode);
+  if (code !== null) return code !== 0;
+  const status = String(item.status || "").toLowerCase();
+  if (["error", "failed", "failure", "timed_out", "timeout"].includes(status)) return true;
+  if (["completed", "ok", "passed", "success"].includes(status)) return false;
+  return undefined;
+}
+
+function readTranscriptTail(file, maxBytes = TRANSCRIPT_TAIL_BYTES) {
+  let fd;
+  try {
+    const stat = fs.statSync(file);
+    if (!stat.isFile() || stat.size <= 0) return "";
+    const start = Math.max(0, stat.size - maxBytes);
+    const length = stat.size - start;
+    const buffer = Buffer.allocUnsafe(length);
+    fd = fs.openSync(file, "r");
+    let read = 0;
+    while (read < length) {
+      const count = fs.readSync(fd, buffer, read, length - read, start + read);
+      if (count <= 0) break;
+      read += count;
+    }
+    let text = buffer.subarray(0, read).toString("utf8");
+    if (start > 0) {
+      const newline = text.indexOf("\n");
+      text = newline >= 0 ? text.slice(newline + 1) : "";
+    }
+    return text;
+  } catch {
+    return "";
+  } finally {
+    if (fd !== undefined) {
+      try {
+        fs.closeSync(fd);
+      } catch {}
+    }
+  }
+}
+
+function transcriptToolResponseFailureState(payload = {}) {
+  const file = typeof payload.transcript_path === "string" ? payload.transcript_path : "";
+  const toolUseId = typeof payload.tool_use_id === "string" ? payload.tool_use_id : "";
+  if (!file || !toolUseId) return undefined;
+  const lines = readTranscriptTail(file).split(/\r?\n/);
+  let fallback;
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    const line = lines[index];
+    if (!line || !line.includes(toolUseId)) continue;
+    let entry;
+    try {
+      entry = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (
+      entry.type === "event_msg" &&
+      entry.payload &&
+      entry.payload.type === "item_completed" &&
+      entry.payload.item &&
+      entry.payload.item.id === toolUseId
+    ) {
+      const state = commandExecutionFailureState(entry.payload.item);
+      if (state !== undefined) return state;
+    }
+    if (
+      fallback === undefined &&
+      entry.type === "response_item" &&
+      entry.payload &&
+      entry.payload.type === "function_call_output" &&
+      entry.payload.call_id === toolUseId
+    ) {
+      const state = toolResponseFailureState(entry.payload.output);
+      if (state !== undefined) fallback = state;
+    }
+  }
+  return fallback;
 }
 
 export function toolResponseText(response) {
   if (typeof response === "string") return response;
   if (!response || typeof response !== "object") return undefined;
-  for (const key of ["output", "stdout", "stderr", "text", "error"]) {
+  for (const key of ["output", "stdout", "stderr", "text", "aggregated_output", "error"]) {
     if (typeof response[key] === "string") return response[key];
   }
   if (response.output && typeof response.output === "object") {
-    for (const key of ["output", "stdout", "stderr", "text"]) {
+    for (const key of ["output", "stdout", "stderr", "text", "aggregated_output"]) {
       if (typeof response.output[key] === "string") return response.output[key];
     }
   }
@@ -300,10 +431,15 @@ function observeTaskGuardTool(payload, env) {
   }
   const record = loadGuardRecord(sid, env) || newGuardRecord();
   const response = payload.tool_response ?? payload.toolResponse ?? payload.result ?? payload.output;
+  const tool = bareToolName(payload);
+  let failureState = toolResponseFailureState(response);
+  if (failureState === undefined && SHELL_TOOL_RE.test(tool)) {
+    failureState = transcriptToolResponseFailureState(payload);
+  }
   const advisory = TaskGuard.observeToolResult(record.guard, {
-    tool: bareToolName(payload),
+    tool,
     args: payloadInput(payload),
-    ok: !toolResponseFailed(response),
+    ok: failureState !== true,
     output: toolResponseText(response),
   });
   flushGuardWarningEvents(sid, record.guard, env);
