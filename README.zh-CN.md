@@ -77,15 +77,21 @@ Second Judge 为你的 agent 提供来自独立决策模型的第二意见；该
 
 ## ✨ 功能特性
 
-- [x] 🧑‍⚖️ **13 个带类型的判断工具**：在一个 MCP 服务器中提供验证、筛查、审查、门控、语义搜索、分类、抽取、审计、比较、决策、概率判断和可选的 agent 轨迹评估。
-- [x] 🧭 **可选轨迹评估与 guard 报告**：`secondjudge_trajectory` 通过 OpenRouter 调用 LangChain 的 raven-1 Trajectory Model，用带类型的 `noul`、`choice` 和 `score` 问题评估 agent 轨迹，并返回映射回轨迹的证据片段。改用 `preset: "guard"` 可获得带失败关闭的 `guard.action`（`continue` / `retry` / `review` / `stop`）、原因和信号；也可用 `secondjudge-mcp trajectory-eval` 离线聚合已保存的运行，并与基线报告比较。设置 `SECONDJUDGE_TRAJECTORY_HOOK=1` 后，`secondjudge-mcp trajectory-hook` 可在每轮结束时显示迷你报告并记录观测；`trajectory-report` 可聚合这些观测。其余 12 个工具继续使用配置的默认决策模型。
-- [x] 🎯 **经过校准的失败关闭答案**：概率分布、判定、置信度分数，以及 `auto` / `review` / `escalate` 标签。低置信度或格式异常的答案绝不会静默通过。
-- [x] ⚡ **快速且低成本**：本地服务器开销约 5 ms，实时 OpenRouter 调用通常 400–600 ms，每次检查成本不到一美分（[基准测试](docs/BENCHMARKS.md)）；便宜到足以反复核查前沿模型因其太慢或太贵而不愿验证的声明。
-- [x] 🖼️ **多模态输入**：当你的模型支持相应模态时，可通过 OpenRouter 或兼容端点附加文本、图像、音频、视频和 PDF（每次调用最多 16 个媒体项）。
-- [x] 🔑 **你的密钥，你的模型**：可直接使用 TypeSafe、任意带提供方前缀的 OpenRouter Decisions 模型、Cloudflare Workers AI、Vercel AI Gateway、OpenAI 格式的 Decisions 端点，或兼容 Jev/System One 的端点。每个结果都会将 `model_status` 报告为 `verified`、`available` 或 `unverified`。
-- [x] 🧰 **适配任意 MCP harness**：Claude Code、Codex、Grok Build（原 Cursor）、OpenCode、Gemini CLI、Cline、Windsurf、Amp 以及任何标准 MCP 客户端。
-- [x] 📦 **内置 skill**：agent 辅助安装会在受支持时把 `skills/secondjudge/` 文件夹（`SKILL.md` 和 `reference/tools.md`）复制到你的 skills 目录，让你的 agent 知道何时以及如何调用每个工具，并能自动路由 `ask sj` 请求。
-- [x] 🆓 **免费且开源**：MIT 许可，无付费层级或许可证密钥。你只需向决策模型提供方支付费用。
+- [x] 🧑‍⚖️ **在“完成”交付前，拦住站不住脚的说法**：对照证据核查每项声明，审查 diff，并标出证据不支持的工作。
+- [x] 🛡️ **在不可信内容进入上下文前完成筛查**：标出外部页面、文件和粘贴文本中的提示词注入。
+- [x] 🎯 **得到代码可直接处理的判定**：带类型的答案、概率和置信度分数。低置信度或格式异常的答案会以 `review` 或 `escalate` 失败关闭。
+- [x] ⚡ **快到值得反复核查**：实时 OpenRouter 调用通常 400–600 ms，本地开销约 5 ms，每次检查成本不到一美分（[基准测试](docs/BENCHMARKS.md)）。
+- [x] 🔑 **自带模型和密钥**：使用 Jev、Gemini、Perplexity 或其他受支持的提供方。模型支持时，可附加图像、音频、视频或 PDF，每次调用最多 16 个媒体项。
+- [x] 🧰 **适配你正在用的 agent**：Claude Code、Codex、Grok Build（原 Cursor）、OpenCode、Gemini CLI、Cline、Windsurf、Amp 以及任何 MCP 客户端。
+- [x] 📦 **一句提示词即可安装**：配置服务器、在支持时复制 skill，并教会 agent 何时以及如何调用每个工具，包括自动路由 `ask sj`。
+- [x] 🆓 **免费且开源**：MIT 许可，无付费层级，也无许可证密钥。你只需向模型提供方支付费用。
+
+<details>
+<summary><strong>可选：轨迹评估与 guard 报告</strong></summary>
+
+需要评估较长的 agent 运行？`secondjudge_trajectory` 通过 OpenRouter 调用 LangChain 的 raven-1 Trajectory Model，用带类型的 `noul`、`choice` 和 `score` 问题评估 agent 轨迹，并返回映射回轨迹的证据片段。传入 `preset: "guard"` 可获得带失败关闭的 `guard.action`（`continue` / `retry` / `review` / `stop`）、原因和信号；也可用 `secondjudge-mcp trajectory-eval` 离线聚合已保存的运行，并与基线报告比较。其余 12 个工具继续使用配置的默认决策模型。
+
+</details>
 
 ## ⚡ 快速开始
 

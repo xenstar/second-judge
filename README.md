@@ -80,16 +80,21 @@ The payoff: when your agent says "done", you can trust the evidence behind it an
 
 ## ✨ Features
 
-- [x] 🧑‍⚖️ **13 typed judgment tools**: verification, screening, review, gating, search by meaning, classification, extraction, audit, comparison, decisions, probability, and optional agent-trajectory evaluation in one MCP server.
-- [x] 📊 **Paired outcome benchmark + regression scorecard**: `npm run bench:outcome` compares the same solver with and without the Second Judge review workflow on a pinned public GitHub task set with hidden tests, raw traces, uncertainty, and budget caps. `npm run bench` remains the key-free internal check of all 13 tools, workflows, and fail-closed behavior.
-- [x] 🧭 **Optional trajectory evaluation and guard reports**: `secondjudge_trajectory` uses LangChain's raven-1 Trajectory Model through OpenRouter to answer typed `noul`, `choice`, and `score` questions about an agent trajectory, with evidence spans mapped back to the trace. Send `preset: "guard"` instead of questions for a fail-closed `guard.action` (`continue` / `retry` / `review` / `stop`) with reason and signals, or aggregate saved runs offline with `secondjudge-mcp trajectory-eval` and compare against a baseline report. The other 12 tools keep the configured default decision model.
-- [x] 🎯 **Calibrated, fail-closed answers**: probability distributions, verdicts, confidence scores, and `auto` / `review` / `escalate` labels. Low-confidence or malformed answers never pass silently.
-- [x] ⚡ **Fast and cheap**: ~5 ms of local server overhead, with live OpenRouter calls typically 400–600 ms, for a fraction of a cent per check ([benchmarks](docs/BENCHMARKS.md)); cheap enough to re-check claims a frontier model is too slow or too expensive to verify.
-- [x] 🖼️ **Multimodal inputs**: attach text, images, audio, video, and PDFs (up to 16 media items per call) through OpenRouter or a compatible endpoint when your model supports that modality.
-- [x] 🔑 **Your key, your model**: use TypeSafe direct, any provider-qualified OpenRouter Decisions model, Cloudflare Workers AI, Vercel AI Gateway, OpenAI-format Decisions endpoints, or a Jev/System One-compatible endpoint. Each result reports `model_status` as `verified`, `available`, or `unverified`.
-- [x] 🧰 **Any MCP harness**: Claude Code, Codex, Grok Build (formerly Cursor), OpenCode, Gemini CLI, Cline, Windsurf, Amp, and any standard MCP client.
-- [x] 📦 **Skill included**: the agent-assisted install copies the `skills/secondjudge/` folder (`SKILL.md`, `reference/tools.md`, `reference/agent-policy.md`) into your skills directory when supported, so your agent knows when and how to call each tool and can route `ask sj` requests automatically.
-- [x] 🆓 **Free and open source**: MIT licensed, no paid tier or license keys. You pay only your decision-model provider.
+- [x] 🧑‍⚖️ **Catch bad “done” claims before they ship**: checks each claim against your evidence, reviews the diff, and flags work the evidence doesn’t support.
+- [x] 🛡️ **Screen untrusted content before it enters context**: flags prompt injection in fetched pages, files, and pasted text.
+- [x] 🎯 **Get a verdict your code can act on**: typed answers with probabilities and confidence scores. Low-confidence or malformed answers fail closed as `review` or `escalate`.
+- [x] ⚡ **Fast enough to re-check**: live OpenRouter calls usually take 400–600 ms, with ~5 ms local overhead and a fraction of a cent per check ([benchmarks](docs/BENCHMARKS.md)).
+- [x] 🔑 **Bring your own model and key**: use Jev, Gemini, Perplexity, or another supported provider. When your model allows it, add images, audio, video, or PDFs, up to 16 media items per call.
+- [x] 🧰 **Works with the agent you already use**: Claude Code, Codex, Grok Build (formerly Cursor), OpenCode, Gemini CLI, Cline, Windsurf, Amp, and any MCP client.
+- [x] 📦 **Installs with one prompt**: sets up the server, copies the skill when supported, and teaches your agent when and how to call each tool, including `ask sj`.
+- [x] 🆓 **Free and open source**: MIT licensed, with no paid tier or license keys. You pay only your model provider.
+
+<details>
+<summary><strong>Optional: trajectory evaluation and guard reports</strong></summary>
+
+Need to review a long agent run? `secondjudge_trajectory` uses LangChain's raven-1 Trajectory Model through OpenRouter to answer typed `noul`, `choice`, and `score` questions about an agent trajectory, with evidence spans mapped back to the trace. Send `preset: "guard"` instead of questions for a fail-closed `guard.action` (`continue` / `retry` / `review` / `stop`) with reason and signals. You can also aggregate saved runs offline with `secondjudge-mcp trajectory-eval` and compare them with a baseline. The other 12 tools keep the configured default decision model.
+
+</details>
 
 ## ⚡ Quick start
 
