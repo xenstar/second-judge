@@ -11,9 +11,26 @@
 // Hooks fail open: unexpected errors leave stdout empty and exit 0 so Codex's
 // own flow continues. Only an explicit missing-receipt Done edit is denied.
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const TaskGuard = (() => {
+  try {
+    return require("./task-guard.js");
+  } catch {
+    return null;
+  }
+})();
+const TaskGuardDecision = (() => {
+  try {
+    return require("./task-guard-decision.js");
+  } catch {
+    return null;
+  }
+})();
 
 export const DOD_ITEM =
   "secondjudge_gate returned auto accept on the final diff, test output, and claims; receipt recorded in notes.";
@@ -47,9 +64,16 @@ export function auditFile(env = process.env) {
   return path.join(gateHome(env), "secondjudge-audit.jsonl");
 }
 
+function sessionKey(sessionId) {
+  return String(sessionId || "default").replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120) || "default";
+}
+
 export function sessionFile(sessionId, env = process.env) {
-  const key = String(sessionId || "default").replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120) || "default";
-  return path.join(gateHome(env), "secondjudge-gate", "sessions", key + ".json");
+  return path.join(gateHome(env), "secondjudge-gate", "sessions", sessionKey(sessionId) + ".json");
+}
+
+export function guardFile(sessionId, env = process.env) {
+  return path.join(gateHome(env), "secondjudge-gate", "task-guard", sessionKey(sessionId) + ".json");
 }
 
 export function audit(record, env = process.env) {
@@ -83,6 +107,286 @@ export function readAudit(env = process.env) {
 
 function emptyState() {
   return { dirty: false, judgedSinceDirty: false, judgeCalls: 0, dirtyEvents: 0 };
+}
+
+function envOff(value) {
+  return ["0", "false", "off", "no"].includes(String(value ?? "").trim().toLowerCase());
+}
+
+export function taskGuardEnabled(env = process.env) {
+  return !envOff(env.SECONDJUDGE_TASK_GUARD);
+}
+
+export function taskGuardDriftEnabled(env = process.env) {
+  return taskGuardEnabled(env) && !envOff(env.SECONDJUDGE_TASK_GUARD_DRIFT);
+}
+
+function newGuardRecord() {
+  return { guard: TaskGuard.createTaskGuard({ objective: "" }), budget: null, lastPromptText: "", lastPromptId: "" };
+}
+
+export function loadGuardRecord(sessionId, env = process.env) {
+  if (!TaskGuard) return null;
+  try {
+    const raw = JSON.parse(fs.readFileSync(guardFile(sessionId, env), "utf8"));
+    if (!raw || typeof raw !== "object") return null;
+    const saved = raw.guard && typeof raw.guard === "object" ? raw.guard : {};
+    const base = TaskGuard.createTaskGuard({ objective: "" });
+    const guard = {
+      ...base,
+      ...saved,
+      objective: TaskGuard.cleanText(saved.objective || "", 800),
+      constraints: Array.isArray(saved.constraints) ? saved.constraints : base.constraints,
+      criteria: Array.isArray(saved.criteria) ? saved.criteria : base.criteria,
+      steps: Array.isArray(saved.steps) ? saved.steps : base.steps,
+      seen: Array.isArray(saved.seen) ? saved.seen : base.seen,
+      advisories: Array.isArray(saved.advisories) ? saved.advisories : base.advisories,
+      warnings: Array.isArray(saved.warnings) ? saved.warnings : base.warnings,
+      warningHistory: Array.isArray(saved.warningHistory) ? saved.warningHistory : base.warningHistory,
+      warningOutbox: Array.isArray(saved.warningOutbox) ? saved.warningOutbox : base.warningOutbox,
+    };
+    return {
+      guard,
+      budget: raw.budget && typeof raw.budget === "object" ? raw.budget : null,
+      lastPromptText: typeof raw.lastPromptText === "string" ? raw.lastPromptText : "",
+      lastPromptId: typeof raw.lastPromptId === "string" ? raw.lastPromptId : "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveGuardRecord(sessionId, record, env = process.env) {
+  const file = guardFile(sessionId, env);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(record), "utf8");
+}
+
+function guardBudget(env) {
+  if (!TaskGuardDecision) return null;
+  return TaskGuardDecision.createBudget({
+    maxRequests: env.SECONDJUDGE_TASK_GUARD_MAX_REQUESTS,
+    maxTokens: env.SECONDJUDGE_TASK_GUARD_MAX_TOKENS,
+    maxLatencyMs: env.SECONDJUDGE_TASK_GUARD_MAX_LATENCY_MS,
+    maxAttempts: env.SECONDJUDGE_TASK_GUARD_MAX_ATTEMPTS,
+  });
+}
+
+function guardWarningId(sid, id) {
+  return (sid || "default") + ":" + id;
+}
+
+function flushGuardWarningEvents(sid, guard, env) {
+  if (!guard || !TaskGuard) return;
+  for (const ev of TaskGuard.drainWarningEvents(guard)) {
+    const warningId = guardWarningId(sid, ev.id);
+    if (ev.kind === "delivered") {
+      audit({ type: "task_guard_warning_delivered", sessionID: sid, warningId, warningType: ev.warningType, source: ev.source }, env);
+    } else if (ev.kind === "outcome") {
+      audit({
+        type: "task_guard_warning_outcome",
+        sessionID: sid,
+        warningId,
+        warningType: ev.warningType,
+        source: ev.source,
+        status: ev.status,
+        reason: ev.reason || null,
+        windowSteps: ev.windowSteps,
+        changedApproach: !!ev.changedApproach,
+      }, env);
+    }
+  }
+}
+
+function auditGuardAdvisory(sid, advisory, source, detected, env) {
+  audit({
+    type: "task_guard_advisory",
+    sessionID: sid,
+    source,
+    text: advisory.slice(0, 240),
+    ...(detected ? { warningId: guardWarningId(sid, detected.id), warningType: detected.type } : {}),
+    ...(detected && detected.recurrentOf ? { recurrentOf: guardWarningId(sid, detected.recurrentOf) } : {}),
+  }, env);
+}
+
+function postToolContext(text) {
+  return {
+    hookSpecificOutput: {
+      hookEventName: "PostToolUse",
+      additionalContext: text,
+    },
+  };
+}
+
+export function isFollowUpPrompt(text) {
+  const clean = String(text || "").trim().toLowerCase();
+  if (!clean) return true;
+  if (clean.length <= 24 && /^(continue|go ahead|go on|proceed|ok|okay|yes|yep|thanks|thank you|done|next|do it)[.!?\s]*$/.test(clean)) return true;
+  return false;
+}
+
+export function toolResponseFailed(response) {
+  if (!response || typeof response !== "object") return false;
+  const check = (value) => {
+    if (!value || typeof value !== "object") return false;
+    if (value.ok === false || value.isError === true || value.success === false) return true;
+    if (value.status === "error" || value.status === "failed") return true;
+    if (typeof value.error === "string" && value.error.trim()) return true;
+    if (value.error && typeof value.error === "object") return true;
+    for (const key of ["exit", "exitCode", "exit_code", "returncode", "return_code"]) {
+      if (typeof value[key] === "number" && value[key] !== 0) return true;
+    }
+    return false;
+  };
+  if (check(response)) return true;
+  return check(response.metadata) || check(response.meta) || check(response.output);
+}
+
+export function toolResponseText(response) {
+  if (typeof response === "string") return response;
+  if (!response || typeof response !== "object") return undefined;
+  for (const key of ["output", "stdout", "stderr", "text", "error"]) {
+    if (typeof response[key] === "string") return response[key];
+  }
+  if (response.output && typeof response.output === "object") {
+    for (const key of ["output", "stdout", "stderr", "text"]) {
+      if (typeof response.output[key] === "string") return response.output[key];
+    }
+  }
+  if (Array.isArray(response.content)) {
+    const text = response.content.map((part) => (part && typeof part.text === "string" ? part.text : "")).filter(Boolean).join("\n");
+    if (text) return text;
+  }
+  return undefined;
+}
+
+export function applyTaskGuardPrompt(payload = {}, env = process.env) {
+  if (!taskGuardEnabled(env)) return;
+  const sid = sessionId(payload);
+  if (!TaskGuard) {
+    audit({ type: "task_guard_unavailable", sessionID: sid, reason: "task-guard.js missing" }, env);
+    return;
+  }
+  const text = typeof payload.prompt === "string" ? payload.prompt.trim() : "";
+  if (!text) return;
+  const record = loadGuardRecord(sid, env) || newGuardRecord();
+  const turnId = String(payload.turn_id ?? payload.turnId ?? "");
+  if (turnId && record.lastPromptId === turnId) return;
+  const first = !record.lastPromptText && !record.lastPromptId;
+  const previousText = record.lastPromptText;
+  record.lastPromptText = text;
+  record.lastPromptId = turnId;
+  if (!first && isFollowUpPrompt(text) && !isFollowUpPrompt(previousText)) {
+    saveGuardRecord(sid, record, env);
+    return;
+  }
+  const change = TaskGuard.setObjective(record.guard, text);
+  flushGuardWarningEvents(sid, record.guard, env);
+  if (first || change.changed) {
+    audit({
+      type: first ? "task_guard_started" : "task_guard_redirect",
+      sessionID: sid,
+      objective: record.guard.objective.slice(0, 120),
+    }, env);
+  }
+  saveGuardRecord(sid, record, env);
+}
+
+function observeTaskGuardTool(payload, env) {
+  const sid = sessionId(payload);
+  if (!TaskGuard) {
+    audit({ type: "task_guard_unavailable", sessionID: sid, reason: "task-guard.js missing" }, env);
+    return null;
+  }
+  const record = loadGuardRecord(sid, env) || newGuardRecord();
+  const response = payload.tool_response ?? payload.toolResponse ?? payload.result ?? payload.output;
+  const advisory = TaskGuard.observeToolResult(record.guard, {
+    tool: bareToolName(payload),
+    args: payloadInput(payload),
+    ok: !toolResponseFailed(response),
+    output: toolResponseText(response),
+  });
+  flushGuardWarningEvents(sid, record.guard, env);
+  if (!advisory) {
+    saveGuardRecord(sid, record, env);
+    return null;
+  }
+  const detected = TaskGuard.lastDetection(record.guard);
+  auditGuardAdvisory(sid, advisory, "local", detected, env);
+  if (detected) {
+    TaskGuard.markWarningDelivered(record.guard, detected.id);
+    flushGuardWarningEvents(sid, record.guard, env);
+  }
+  saveGuardRecord(sid, record, env);
+  return postToolContext(advisory);
+}
+
+export async function postToolUseWithDrift(payload = {}, env = process.env, options = {}) {
+  const result = postToolUse(payload, env);
+  if (!taskGuardEnabled(env) || !TaskGuard || !TaskGuardDecision || !taskGuardDriftEnabled(env) || isSecondJudgeCall(payload)) {
+    return result;
+  }
+  const sid = sessionId(payload);
+  const record = loadGuardRecord(sid, env);
+  if (!record) return result;
+  const localText = result && result.hookSpecificOutput && result.hookSpecificOutput.additionalContext;
+  const after = TaskGuard.shouldRequestDriftCheck(record.guard) || !!localText;
+  if (!after) return result;
+  let transport = options.taskGuardTransport;
+  if (!transport && env.OPENROUTER_API_KEY) {
+    transport = TaskGuardDecision.defaultFetchTransport({
+      apiKey: env.OPENROUTER_API_KEY,
+      baseUrl: env.SECONDJUDGE_OPENROUTER_BASE_URL || "https://openrouter.ai/api",
+      model: env.SECONDJUDGE_TASK_GUARD_MODEL || TaskGuardDecision.PINNED_MODEL,
+      timeoutMs: Number(env.SECONDJUDGE_TASK_GUARD_REQUEST_TIMEOUT_MS) || TaskGuardDecision.DEFAULTS.perRequestTimeoutMs,
+    });
+  }
+  if (!transport) return result;
+  record.budget = record.budget || guardBudget(env);
+  if (!record.budget) return result;
+  let driftText = null;
+  try {
+    const drift = await TaskGuardDecision.runDriftCheck({
+      snapshot: record.guard,
+      budget: record.budget,
+      transport,
+      model: env.SECONDJUDGE_TASK_GUARD_MODEL || TaskGuardDecision.PINNED_MODEL,
+    });
+    TaskGuard.noteDecisionCheck(record.guard);
+    if (drift.advisory) {
+      const detected = TaskGuard.recordDetection(record.guard, {
+        type: "drift_" + String(drift.choice || "warning"),
+        source: "drift",
+        baseKeys: [],
+      });
+      auditGuardAdvisory(sid, drift.advisory, "drift", detected, env);
+      if (detected) {
+        TaskGuard.markWarningDelivered(record.guard, detected.id);
+        flushGuardWarningEvents(sid, record.guard, env);
+      }
+      driftText = drift.advisory;
+    }
+    audit({
+      type: "task_guard_drift",
+      sessionID: sid,
+      action: drift.action,
+      choice: drift.choice,
+      confidence: drift.confidence,
+      error: drift.error,
+      budget: TaskGuardDecision.budgetSnapshot(record.budget),
+    }, env);
+  } catch (error) {
+    audit({
+      type: "task_guard_drift",
+      sessionID: sid,
+      action: "error",
+      error: String(error && error.message || error).slice(0, 160),
+    }, env);
+  }
+  saveGuardRecord(sid, record, env);
+  if (!driftText) return result;
+  const text = localText ? localText + "\n\n" + driftText : driftText;
+  return postToolContext(text);
 }
 
 export function loadState(sessionId, env = process.env) {
@@ -299,10 +603,13 @@ export function postToolUse(payload = {}, env = process.env) {
     state.judgedSinceDirty = false;
     saveState(sid, state, env);
   }
+
+  if (taskGuardEnabled(env)) return observeTaskGuardTool(payload, env);
   return null;
 }
 
 export function userPromptSubmit(payload = {}, env = process.env) {
+  applyTaskGuardPrompt(payload, env);
   const state = loadState(sessionId(payload), env);
   if (!(state.dirty && !state.judgedSinceDirty)) return null;
   return {
@@ -315,6 +622,20 @@ export function userPromptSubmit(payload = {}, env = process.env) {
 
 export function stopHook(payload = {}, env = process.env) {
   const sid = sessionId(payload);
+  let guardSummary = null;
+  if (taskGuardEnabled(env) && TaskGuard) {
+    const guardRecord = loadGuardRecord(sid, env);
+    if (guardRecord && guardRecord.guard) {
+      TaskGuard.closeOpenWarnings(guardRecord.guard, "session_idle");
+      flushGuardWarningEvents(sid, guardRecord.guard, env);
+      saveGuardRecord(sid, guardRecord, env);
+      guardSummary = {
+        guardSteps: guardRecord.guard.totalSteps,
+        guardWarnings: TaskGuard.warningSummary(guardRecord.guard),
+        ...(guardRecord.budget && TaskGuardDecision ? { guardBudget: TaskGuardDecision.budgetSnapshot(guardRecord.budget) } : {}),
+      };
+    }
+  }
   const state = loadState(sid, env);
   const pending = state.dirty && !state.judgedSinceDirty;
   const stopHookActive = payload.stop_hook_active === true;
@@ -329,6 +650,7 @@ export function stopHook(payload = {}, env = process.env) {
     unjudged: pending,
     mode: strict ? "strict" : "advisory",
     stopHookActive,
+    ...(guardSummary || {}),
   };
   if (!pending) {
     audit(record, env);
@@ -359,6 +681,11 @@ export function runHook(mode, payload = {}, env = process.env) {
   }
 }
 
+export async function runHookAsync(mode, payload = {}, env = process.env, options = {}) {
+  if (mode === "post-tool-use") return postToolUseWithDrift(payload, env, options);
+  return runHook(mode, payload, env);
+}
+
 async function readStdin(stream = process.stdin) {
   const chunks = [];
   for await (const chunk of stream) chunks.push(Buffer.from(chunk));
@@ -384,7 +711,7 @@ async function main() {
         return;
       }
     }
-    const output = runHook(mode, payload, process.env);
+    const output = await runHookAsync(mode, payload, process.env);
     if (output) process.stdout.write(JSON.stringify(output) + "\n");
   } catch (error) {
     audit({ type: "error", mode, message: error && error.message ? error.message : String(error) }, process.env);
