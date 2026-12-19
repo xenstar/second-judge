@@ -1,7 +1,7 @@
 {
   "name": "secondjudge",
   "version": "0.19.0",
-  "description": "Second Judge completion gate for Codex. Blocks Backlog.md Done transitions without an accepted secondjudge_gate receipt, injects the Definition of Done gate item after backlog init, reminds when edits are unjudged, and writes a local audit log. Hooks and skill only: it does not register an MCP server.",
+  "description": "Second Judge completion gate and advisory Task Guard for Codex. Blocks Backlog.md Done transitions without an accepted secondjudge_gate receipt, injects the Definition of Done gate item after backlog init, reminds when edits are unjudged, adds stalled-work advisories with capped Jev drift checks, and writes a local audit log. Hooks and skill only: it does not register an MCP server.",
   "author": {
     "name": "Shadman",
     "url": "https://github.com/xenstar"
@@ -20,7 +20,7 @@
   "interface": {
     "displayName": "Second Judge Gate",
     "shortDescription": "Second Judge gate for Codex",
-    "longDescription": "Codex hooks that mirror the OpenCode Second Judge completion gate: PreToolUse blocks Backlog.md Done transitions unless the task already contains an accepted secondjudge_gate receipt; PostToolUse tracks edits and judge calls, injects the Definition of Done gate item after backlog init, and writes a local audit log; UserPromptSubmit reminds the agent when edits are unjudged; Stop shows an advisory reminder by default and blocks completion only when SECONDJUDGE_GATE_STRICT=1 (unless stop_hook_active prevents loops). The plugin bundles the Second Judge skill but no MCP server, so keep exactly one existing secondjudge MCP registration.",
+    "longDescription": "Codex hooks that mirror the OpenCode Second Judge completion gate and Task Guard: PreToolUse blocks Backlog.md Done transitions unless the task already contains an accepted secondjudge_gate receipt; PostToolUse tracks edits and judge calls, injects the Definition of Done gate item after backlog init, observes tool results for stalled-work advisories, runs capped Jev drift checks when OPENROUTER_API_KEY is configured, and writes a local audit log; UserPromptSubmit starts or redirects the persisted Task Guard objective and reminds when edits are unjudged; Stop closes open Task Guard warnings, shows an advisory reminder by default, and blocks completion only when SECONDJUDGE_GATE_STRICT=1 (unless stop_hook_active prevents loops). The plugin bundles the Second Judge skill but no MCP server, so keep exactly one existing secondjudge MCP registration.",
     "developerName": "Shadman",
     "category": "Developer Tools",
     "capabilities": [],

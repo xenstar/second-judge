@@ -64,11 +64,11 @@ task, script, or logs.
 HTTP setup is Windows-only. On macOS/Linux, use stdio or run
 `npx -y secondjudge-mcp@latest --http` under your own process manager.
 
-## Completion gate plugin (optional)
+## Completion gate and Task Guard plugin (optional)
 
-The [Codex completion gate plugin](../../plugins/secondjudge/) ports the
-OpenCode completion gate to Codex hooks. It bundles the Second Judge skill and
-hooks only, with **no MCP server**, so it keeps the single `secondjudge`
+The [Codex plugin](../../plugins/secondjudge/) ports the OpenCode completion
+gate and advisory Task Guard to Codex hooks. It bundles the Second Judge skill
+and hooks only, with **no MCP server**, so it keeps the single `secondjudge`
 registration above unchanged.
 
 ```powershell
@@ -83,13 +83,17 @@ or changed hooks.
 
 The plugin blocks `backlog task edit <ID> -s Done` without an accepted
 `secondjudge_gate` receipt, injects the Definition of Done gate item after
-`backlog init`, reminds the agent when edits are unjudged, writes
-`~/.codex/secondjudge-audit.jsonl`, and shows an advisory Stop reminder by
-default. Set `SECONDJUDGE_GATE_STRICT=1` in the environment that launches Codex
-to turn the Stop reminder into a blocking decision (still skipped when
+`backlog init`, reminds the agent when edits are unjudged, and writes
+`~/.codex/secondjudge-audit.jsonl`. Task Guard is on by default: the latest
+substantive prompt becomes the session objective, repeated failures or cycles
+produce local PostToolUse advisories, and capped Jev drift checks run when
+`OPENROUTER_API_KEY` is configured. Set `SECONDJUDGE_TASK_GUARD=0` to disable
+Task Guard or `SECONDJUDGE_TASK_GUARD_DRIFT=0` for local-only advisories. Set
+`SECONDJUDGE_GATE_STRICT=1` in the environment that launches Codex to turn the
+Stop completion reminder into a blocking decision (still skipped when
 `stop_hook_active` prevents loops). See
 [plugins/secondjudge/README.md](../../plugins/secondjudge/README.md) for
-behavior, verification, and limits.
+behavior, environment controls, verification, and limits.
 
 ## Let your agent install it
 
