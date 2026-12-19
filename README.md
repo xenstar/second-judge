@@ -54,21 +54,21 @@ Works with **Claude Code · Codex · Grok Build (formerly Cursor) · OpenCode ·
 
 ## 🧩 The problem
 
-Your coding agent writes the code, runs the tests, and then grades its own homework.
+Your coding agent writes the code, runs the tests, and then grades its own homework. It sounds certain right up to the moment you open the app.
 
-It sounds certain right up to the moment you open the app. As [Stack Overflow reported](https://stackoverflow.blog/2026/11/13/your-coding-agent-shouldn-t-grade-its-own-homework/), an audit of **1,000 AI-authored unit tests** found only **9.6% were useful verification checks**.
+When your agent checks its own work, the author and reviewer share the same context, assumptions, and blind spots. So “tests pass” is still a claim you have to check. That is the work you wanted your agent to take off your plate.
 
-When the reviewer shares the author's model, context, and blind spots, "tests pass" is a claim you still have to check. That is the work you wanted your agent to take off your plate.
+As [Stack Overflow reported](https://stackoverflow.blog/2026/11/13/your-coding-agent-shouldn-t-grade-its-own-homework/), an audit of **1,000 AI-authored unit tests** found only **9.6% were useful verification checks**.
 
 ## 💡 The solution
 
-Second Judge gives your agent a second opinion from a separate decision model built for fast, calibrated judgments, not general chat.
+Second Judge gives your agent a second opinion from a separate decision model built for fast, calibrated judgments. You get a structured result your code can act on.
 
-Before your agent says "done", it checks each claim against your evidence, screens untrusted pages and files before they enter context, and reviews the diff for correctness, spec match, test gaps, and blast radius. You get a typed verdict with a probability distribution and confidence score. Low-confidence or malformed answers fail closed as `review` or `escalate` instead of passing quietly.
+Before your agent says “done,” it checks each claim against your evidence, screens untrusted pages, files, and pasted text before they enter context, and reviews the diff for correctness, spec match, test gaps, and blast radius.
 
-Live OpenRouter calls usually take **400–600 ms**, with about **5 ms** of local server overhead and a **fraction of a cent** per check. Your code still owns the policy: thresholds, retries, blocks, and enforcement stay in your harness.
+Low-confidence or malformed answers fail closed as `review` or `escalate`. Your harness keeps control of the policy: thresholds, retries, blocks, and enforcement stay in your code.
 
-The payoff: when your agent says "done", you can trust the evidence behind it and ship work you would sign your name to.
+You decide whether to retry, review, or ship.
 
 <details>
 <summary><strong>See the paired outcome benchmark and its limits</strong></summary>
@@ -79,14 +79,14 @@ For outcome evidence, the paired HumanEval benchmark branches both arms from the
 
 ## ✨ Features
 
-- [x] 🧑‍⚖️ **Catch bad “done” claims before they ship**: checks each claim against your evidence, reviews the diff, and flags work the evidence doesn’t support.
-- [x] 🛡️ **Screen untrusted content before it enters context**: flags prompt injection in fetched pages, files, and pasted text.
-- [x] 🎯 **Get a verdict your code can act on**: typed answers with probabilities and confidence scores. Low-confidence or malformed answers fail closed as `review` or `escalate`.
-- [x] ⚡ **Fast enough to re-check**: live OpenRouter calls usually take 400–600 ms, with ~5 ms local overhead and a fraction of a cent per check ([benchmarks](docs/BENCHMARKS.md)).
-- [x] 🔑 **Bring your own model and key**: use Jev, Gemini, Perplexity, or another supported provider. When your model allows it, add images, audio, video, or PDFs, up to 16 media items per call.
-- [x] 🧰 **Works with the agent you already use**: Claude Code, Codex, Grok Build (formerly Cursor), OpenCode, Gemini CLI, Cline, Windsurf, Amp, and any MCP client.
-- [x] 📦 **Installs with one prompt**: sets up the server, copies the skill when supported, and teaches your agent when and how to call each tool, including `ask sj`.
-- [x] 🆓 **Free and open source**: MIT licensed, with no paid tier or license keys. You pay only your model provider.
+- [x] 🧑‍⚖️ **Check “done” claims before shipping**: verifies each claim against your evidence, reviews the diff, and flags work the evidence does not support.
+- [x] 🛡️ **Screen untrusted content before it enters context**: flags prompt injection in fetched pages, files, and pasted text before your agent acts on them.
+- [x] 🎯 **Get judgment your code can act on**: returns typed verdicts with probabilities, confidence scores, and action or guard labels. Low-confidence or malformed answers fail closed as `review` or `escalate`.
+- [x] ⚡ **Stay fast enough for routine checks**: live OpenRouter calls usually take 400–600 ms, with about 5 ms local server overhead and a fraction of a cent per check ([benchmarks](docs/BENCHMARKS.md)).
+- [x] 🔑 **Bring your own model and key**: use Jev, Gemini, Perplexity, or another supported provider. When your model allows it, attach images, audio, video, or PDFs, up to 16 media items per call.
+- [x] 🧰 **Work with the agent you already use**: Claude Code, Codex, Grok Build (formerly Cursor), OpenCode, Gemini CLI, Cline, Windsurf, Amp, and any MCP client.
+- [x] 📦 **Install with one prompt**: sets up the server, copies the skill when supported, and teaches your agent when and how to call the tools, including `ask sj`.
+- [x] 🆓 **Own the stack**: MIT licensed, free and open source, with no paid tier or license keys. You pay only your model provider.
 
 <details>
 <summary><strong>Optional: trajectory evaluation and guard reports</strong></summary>
