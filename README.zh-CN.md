@@ -55,25 +55,26 @@ Second Judge 是为编程 agent 提供的独立判断层：**13 个带类型的 
 
 你的编程 agent 写代码、跑测试，然后自己批改自己的作业。
 
-直到你打开应用测试之前，它听起来都无比确定：
-
-> “他们的 agent 会自信地宣布某个功能已经完成，结果一打开应用测试，基本功能就失败了。”
->
-> 来源：[Stack Overflow Blog, "Your coding agent shouldn't grade its own homework"](https://stackoverflow.blog/2026/11/13/your-coding-agent-shouldn-t-grade-its-own-homework/)
-
-一位开发者这样描述同一个时刻：“一份关于测试全部通过的漂亮总结，实际上却从未发生过。”问题规模远不止糟糕的一天。在一项对 **1,000 个 AI 编写的单元测试** 的审计中，只有 **9.6% 是有用的验证检查**。在同一篇文章引用的 111 项任务对比中，自己编写测试的 agent 得分 **65.3%**，而不自己写测试的为 **66.2%**。
+直到你打开应用测试之前，它听起来都无比确定。据 [Stack Overflow 报道](https://stackoverflow.blog/2026/11/13/your-coding-agent-shouldn-t-grade-its-own-homework/)，一项对 **1,000 个 AI 编写的单元测试** 的审计发现，只有 **9.6% 是有用的验证检查**。
 
 当审查者与作者共享同一个模型、上下文和盲区时，“测试通过”就是一个你必须重新核查的声明。而这本是你希望 agent 替你分担的工作。
 
 ## 💡 解决方案
 
-Second Judge 为你的 agent 提供来自独立决策模型的第二意见；该模型专为快速、校准良好的判断而构建。
+Second Judge 用一个独立的决策模型，为你的 agent 提供快速、校准良好的第二意见，而不是通用聊天。
 
-在 agent 说“完成”之前，Second Judge 会对照你提供的证据核查每个声明，在不可信页面和文件进入上下文前进行筛查，并审查 diff 的正确性、规范符合度、测试缺口和影响范围。你会得到一个带概率分布和置信度分数的判定。低置信度或格式异常的答案会以失败关闭（fail closed）的方式返回 `review` 或 `escalate`，而不是悄悄通过。
+在 agent 说“完成”之前，它会对照你提供的证据核查每项声明，在进入上下文前筛查不可信页面和文件，并审查 diff 的正确性、规范符合度、测试缺口和影响范围。你会得到带类型的判定、概率分布和置信度分数。低置信度或格式异常时，结果会以 `review` 或 `escalate` 失败关闭，而不是悄悄通过。
 
-在实时 OpenRouter 调用中，它通常耗时约 **400–600 ms**，本地服务器开销约 **5 ms**，每次检查成本不到一美分；它使用的决策模型专为校准良好的类型化答案而设计，而非通用聊天模型。策略仍由你的代码掌控：阈值、重试、阻断和执行都留在你的 harness 中。
+实时 OpenRouter 调用通常耗时 **400–600 ms**，本地开销约 **5 ms**，每次检查不到一美分。阈值、重试、阻断和执行仍由你的代码控制。
 
-收益在于：当 agent 说“完成”时，你可以信任其背后的证据，并交付你愿意署名的作品。
+收益：agent 说“完成”时，你能信任背后的证据，交付自己愿意署名的作品。
+
+<details>
+<summary><strong>查看配对结果基准及其局限</strong></summary>
+
+为了提供结果层面的证据，配对 HumanEval 基准从同一个 DeepSeek V4.1 Flash 1214 初始答案分成两组：基线通过了 **161/164** 项任务，采用 Second Judge 审查流程的一组通过了 **162/164** 项。这是一个幅度很小的方向性结果（**+0.6 个百分点**，多通过一项；精确 McNemar p = 1.0；95% 配对风险差置信区间 0.0 至 +1.8 个百分点），来自阻止了一次自我审查回归。最终运行消耗了 **911,716 个 token**，成本约 **$0.16**。这不是倍增器声明；请阅读[方法、成本与局限](docs/BENCHMARKS.md#paired-outcome-benchmark--2026-12-18-jm-81)。无需密钥的 `npm run bench` 记分卡仍是内部回归检查，不是客户结果证明。
+
+</details>
 
 ## ✨ 功能特性
 
@@ -97,12 +98,10 @@ Second Judge 为你的 agent 提供来自独立决策模型的第二意见；该
 
 需要 **Node.js 22+**。下方 agent 安装提示词会检查它，并在缺失时帮助安装。默认配置使用 **OpenRouter 上的 Jev 1.16**；在 [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys) 创建密钥。下方也支持其他提供方。
 
-### 1. 让 agent 帮你安装（最简单）
+<details>
+<summary><strong>1. 想让 agent 帮你安装？（最简单）</strong></summary>
 
 将这段提示词粘贴到你的编程 agent 中。它会检查 Node.js 22+、检测你的 harness、注册 Second Judge、安全保存你的提供方密钥、在受支持时复制 skill、幂等地添加强制触发规则与如实回执约定（重复运行不会重复添加），并运行冒烟测试。
-
-<details>
-<summary><strong>复制给 agent 的安装提示词</strong></summary>
 
 ```text
 帮我在这个环境中安装 Second Judge MCP 服务器。npm 包名是 `secondjudge-mcp`，服务器命令是 `npx -y secondjudge-mcp@latest`；请按照 https://github.com/xenstar/second-judge/tree/main/docs/install 中针对我的 harness 的步骤，将它注册为 MCP 服务器。
@@ -120,27 +119,31 @@ Second Judge 为你的 agent 提供来自独立决策模型的第二意见；该
 
 </details>
 
-### 2. 或者直接运行
+<details>
+<summary><strong>2. 想直接运行？</strong></summary>
 
 ```bash
 npx -y secondjudge-mcp@latest
 ```
 
-### 更新现有安装
+</details>
+
+<details>
+<summary><strong>3. 已经安装过？</strong></summary>
 
 - **npx 配置：** 使用 `npx -y secondjudge-mcp@latest`，让每次启动服务器都解析最新版本，然后重启或重新加载 harness。请更新旧的未固定版本 `npx -y secondjudge-mcp` 条目，避免重启继续使用旧缓存。
 - **全局安装：** 先运行 `secondjudge-mcp update --check` 只读检查已安装版本与 npm 最新版本，再运行 `secondjudge-mcp update` 升级。更新程序还会刷新已复制的 `secondjudge` skill 文件夹，并重启正在运行的默认 Windows HTTP 任务（`SecondJudge-HttpMCP`）。它不会修改 npx 缓存或本地 checkout，也没有后台更新器或遥测。
 
-### 3. 用自然语言试一次判断
+</details>
+
+<details>
+<summary><strong>4. 想用自然语言试一次判断？</strong></summary>
 
 这样问你的 agent：
 
 > 使用 Second Judge 核查这个声明：“成年骑行者佩戴头盔是自愿的。”证据：“《城市自行车安全条例》第 4 条：所有骑行者骑行在公共道路上时必须始终佩戴经批准的头盔。”
 
 你的 agent 会调用 `secondjudge_verify`，并得到 `contradicted`、置信度分数以及完整的概率分布。
-
-<details>
-<summary>查看原始工具调用（JSON）</summary>
 
 ```jsonc
 {
@@ -151,12 +154,10 @@ npx -y secondjudge-mcp@latest
 
 </details>
 
-### 4. 快捷方式：`ask sj`
+<details>
+<summary><strong>5. 想要更快的方式？</strong></summary>
 
 你不需要记住这 13 个工具的名称。用 **`ask sj`**（或 **`ask Second Judge`**）开头描述你想判断的内容即可。你的 agent 会读取内置 skill，自动选择合适的 MCP 工具，从你的消息和上下文中填充参数并调用它。
-
-<details>
-<summary><strong>查看全部 13 个 <code>ask sj</code> 示例</strong></summary>
 
 | 你可以这样说 | Agent 调用 | 你会得到 |
 | --- | --- | --- |
@@ -174,9 +175,9 @@ npx -y secondjudge-mcp@latest
 | `ask sj 使用 <log> 对这个补丁和“测试通过”的声明进行门控` | `secondjudge_gate` | 一次调用完成补丁审查和完成声明验证 |
 | `ask sj 评估这段 agent 轨迹，判断它是否从失败的工具调用中恢复：<trajectory>` | `secondjudge_trajectory` | raven-1 给出的带类型答案和证据片段 |
 
-</details>
-
 `ask sj` 是一种路由快捷方式，而不是一个独立工具：它把你的请求映射到 13 个 `secondjudge_*` 工具之一，保持相同的类型化输出和失败关闭行为。如果缺少必需输入，agent 会提出一个简洁的问题，而不是猜测。内置 skill（由 agent 安装提示词自动安装，或手动复制 `skills/secondjudge`）会教授路由方式，服务器也会在初始化说明中宣告它。
+
+</details>
 
 > **状态：** 早期软件。产品标识与命名：[docs/IDENTITY.md](docs/IDENTITY.md)。npm 包为 `secondjudge-mcp`。
 
@@ -369,23 +370,47 @@ Claude Code、Codex、OpenCode 设置，通用适配器约定，以及 guard 行
 
 ## ❓ 常见问题
 
-**为什么不直接让我的 agent 审查自己的工作？**
+<details>
+<summary><strong>为什么不直接让我的 agent 审查自己的工作？</strong></summary>
+
 它会的，而且用的是同一个模型、同一份上下文和同样的盲区。Second Judge 增加了一个独立的决策模型，提供带类型、失败关闭的判断。
 
-**这不就是“另一个 LLM 审查”吗？**
+</details>
+
+<details>
+<summary><strong>这不就是“另一个 LLM 审查”吗？</strong></summary>
+
 不是。它返回类型化结构：概率分布、判定、分数、动作标签和置信度。你的代码负责应用阈值和策略。
 
-**我的数据会去哪里？**
+</details>
+
+<details>
+<summary><strong>我的数据会去哪里？</strong></summary>
+
 默认情况下，你发送的文本和媒体会前往你配置的决策模型提供方，Second Judge 本身不存储任何内容。可选功能会各自保留本地记录（例如轨迹观察结果和私有证据回执）；证据 CLI 只有在显式授权后才进行云端复核。详见 [docs/EVIDENCE.md](docs/EVIDENCE.md) 和 [examples/trajectory-hook.md](examples/trajectory-hook.md)。
 
-**它能与哪些 harness 配合使用？**
+</details>
+
+<details>
+<summary><strong>它能与哪些 harness 配合使用？</strong></summary>
+
 任何 MCP 客户端。已有复制粘贴配置的 harness 见[按 Harness 安装](#-按-harness-安装)。
 
-**我可以免费使用 / 使用自己的模型吗？**
+</details>
+
+<details>
+<summary><strong>我可以免费使用 / 使用自己的模型吗？</strong></summary>
+
 可以。服务器采用 MIT 许可；你只需为使用量向提供方付费。可以自带密钥和模型，或选择 OpenRouter 提供的任意 Decisions 模型。
 
-**它支持图像、PDF、音频和视频吗？**
+</details>
+
+<details>
+<summary><strong>它支持图像、PDF、音频和视频吗？</strong></summary>
+
 支持，作为可选的 `media` 附件，通过 OpenRouter 或兼容端点使用，前提是模型支持相应模态。不支持的提供方会返回清晰的错误。在信任媒体之前先进行筛查，并对高后果事实对照原始来源进行核查。
+
+</details>
 
 <div align="right"><a href="#second-judge"><img src="https://img.shields.io/badge/-BACK_TO_TOP-black?style=flat-square" alt="返回顶部" /></a></div>
 
