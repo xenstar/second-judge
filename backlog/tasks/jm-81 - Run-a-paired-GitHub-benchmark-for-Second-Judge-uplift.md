@@ -5,11 +5,26 @@ status: Done
 assignee:
   - '@codex'
 created_date: '2026-12-17T15:42:12Z'
-updated_date: '2026-12-17T18:52:00Z'
+updated_date: '2026-12-19T17:25:30Z'
 labels:
   - benchmark
 milestone: m-8
 dependencies: []
+modified_files:
+  - .gitignore
+  - bench/datasets/HumanEval-b9453e8f1865df0a0057a1383767caa400acfbcf.jsonl.gz
+  - bench/datasets/openai-human-eval-LICENSE.txt
+  - bench/outcome.mjs
+  - bench/README.md
+  - bench/results/outcome-full-2026-12-18-shared-8192/config.json
+  - bench/results/outcome-full-2026-12-18-shared-8192/REPORT.md
+  - bench/results/outcome-full-2026-12-18-shared-8192/summary.json
+  - CHANGELOG.md
+  - docs/BENCHMARKS.md
+  - package.json
+  - README.md
+  - src/collector.ts
+  - test/bench-outcome.test.mjs
 priority: high
 type: feature
 ordinal: 80000
