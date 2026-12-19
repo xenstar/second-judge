@@ -56,27 +56,26 @@ Works with **Claude Code · Codex · Grok Build (formerly Cursor) · OpenCode ·
 
 Your coding agent writes the code, runs the tests, and then grades its own homework.
 
-It sounds certain right up to the moment you open the app:
+It sounds certain right up to the moment you open the app. As [Stack Overflow reported](https://stackoverflow.blog/2026/11/13/your-coding-agent-shouldn-t-grade-its-own-homework/), an audit of **1,000 AI-authored unit tests** found only **9.6% were useful verification checks**.
 
-> "their agents will confidently declare that a feature was complete, only for basic functionality to fail when they opened the application for testing."
->
-> Source: [Stack Overflow Blog, "Your coding agent shouldn't grade its own homework"](https://stackoverflow.blog/2026/11/13/your-coding-agent-shouldn-t-grade-its-own-homework/)
-
-One developer described the same moment: "a clean summary of a green test run that never happened." The scale is bigger than one bad day. In an audit of **1,000 AI-authored unit tests**, only **9.6% were useful verification checks**. In a 111-task comparison cited in the same post, agents that wrote their own tests scored **65.3%**, versus **66.2%** without them.
-
-When the reviewer shares the author's model, context, and blind spots, "tests pass" is a claim you have to re-check. That is the work you wanted your agent to take off your plate.
+When the reviewer shares the author's model, context, and blind spots, "tests pass" is a claim you still have to check. That is the work you wanted your agent to take off your plate.
 
 ## 💡 The solution
 
-Second Judge gives your agent a second opinion from a separate decision model built for fast, calibrated judgments.
+Second Judge gives your agent a second opinion from a separate decision model built for fast, calibrated judgments, not general chat.
 
-Before your agent says "done", Second Judge checks each claim against the evidence you supply, screens untrusted pages and files before they enter context, and reviews the diff for correctness, spec match, test gaps, and blast radius. You get a verdict with a probability distribution and confidence score. Low-confidence or malformed answers fail closed as `review` or `escalate` instead of passing quietly.
+Before your agent says "done", it checks each claim against your evidence, screens untrusted pages and files before they enter context, and reviews the diff for correctness, spec match, test gaps, and blast radius. You get a typed verdict with a probability distribution and confidence score. Low-confidence or malformed answers fail closed as `review` or `escalate` instead of passing quietly.
 
-It typically runs in roughly **400–600 ms** on live OpenRouter calls, with about **5 ms** of local server overhead, for a **fraction of a cent** per check, using decision models purpose-built for calibrated, typed answers rather than general chat. Your code still owns the policy: thresholds, retries, blocks, and enforcement stay in your harness.
+Live OpenRouter calls usually take **400–600 ms**, with about **5 ms** of local server overhead and a **fraction of a cent** per check. Your code still owns the policy: thresholds, retries, blocks, and enforcement stay in your harness.
+
+The payoff: when your agent says "done", you can trust the evidence behind it and ship work you would sign your name to.
+
+<details>
+<summary><strong>See the paired outcome benchmark and its limits</strong></summary>
 
 For outcome evidence, the paired HumanEval benchmark branches both arms from the same DeepSeek V4.1 Flash 1214 initial answer: baseline passed **161/164** tasks and the Second Judge review workflow passed **162/164**, a small directional result (**+0.6 percentage points**, one task; exact McNemar p = 1.0; 95% paired risk-difference CI 0.0 to +1.8 points) that came from preventing one self-review regression. It used **911,716 tokens** and about **$0.16** in the final run. This is not a multiplier claim; read the [method, costs, and limits](docs/BENCHMARKS.md#paired-outcome-benchmark--2026-12-18-jm-81). The key-free `npm run bench` scorecard remains an internal regression check, not customer-outcome proof.
 
-The payoff: when your agent says "done", you can trust the evidence behind it and ship work you would sign your name to.
+</details>
 
 ## ✨ Features
 
@@ -100,12 +99,10 @@ Need to review a long agent run? `secondjudge_trajectory` uses LangChain's raven
 
 Requires **Node.js 22+**. The agent install prompt below checks for it and helps install it if missing. The default setup uses **Jev 1.16 on OpenRouter**; create a key at [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys). Other providers are supported below.
 
-### 1. Let your agent install it (easiest)
+<details>
+<summary><strong>1. Want your agent to install it? (Easiest)</strong></summary>
 
 Paste this prompt into your coding agent. It checks for Node.js 22+, detects your harness, registers Second Judge, stores your provider key safely, copies the skill when supported, adds the mandatory-trigger rule and truthful receipt contract (idempotently, so re-runs do not duplicate it), and runs a smoke test.
-
-<details>
-<summary><strong>Copy the install prompt for your agent</strong></summary>
 
 ```text
 Install the Second Judge MCP server for me. The package is `secondjudge-mcp` on npm and the server command is `npx -y secondjudge-mcp@latest`; register it as an MCP server with my client using the steps for my harness at https://github.com/xenstar/second-judge/tree/main/docs/install.
@@ -123,27 +120,31 @@ Also wire the calling rule and skill into my harness. Append (without overwritin
 
 </details>
 
-### 2. Or run it directly
+<details>
+<summary><strong>2. Prefer to run it directly?</strong></summary>
 
 ```bash
 npx -y secondjudge-mcp@latest
 ```
 
-### Updating an existing install
+</details>
+
+<details>
+<summary><strong>3. Already installed?</strong></summary>
 
 - **npx configs:** use `npx -y secondjudge-mcp@latest` so each new server launch resolves the latest release, then restart or reload your harness. Replace older unpinned `npx -y secondjudge-mcp` entries so restarts do not reuse an old cache.
 - **Global installs:** run `secondjudge-mcp update --check` to compare your installed version with npm (read-only), then `secondjudge-mcp update` to upgrade. The updater also refreshes existing copied `secondjudge` skill folders and restarts a running default Windows HTTP task (`SecondJudge-HttpMCP`). It never modifies npx caches or local checkouts, and there is no background updater or telemetry.
 
-### 3. Try one judgment in plain language
+</details>
+
+<details>
+<summary><strong>4. Want to try one judgment in plain language?</strong></summary>
 
 Ask your agent:
 
 > Use Second Judge to check this claim: "Wearing a helmet is optional for adult riders." Evidence: "City Bicycle Safety Ordinance, s.4: Every rider must wear an approved helmet at all times while cycling on public roads."
 
 Your agent calls `secondjudge_verify` and gets back `contradicted` with a confidence score and the full probability distribution.
-
-<details>
-<summary>See the raw tool call (JSON)</summary>
 
 ```jsonc
 {
@@ -154,12 +155,10 @@ Your agent calls `secondjudge_verify` and gets back `contradicted` with a confid
 
 </details>
 
-### 4. Shortcut: `ask sj`
-
-You do not need to remember any of the 13 tool names. Start a request with **`ask sj`** (or **`ask Second Judge`**) and describe what you want judged. Your agent reads the bundled skill, picks the right MCP tool automatically, fills the arguments from your message and context, and calls it.
-
 <details>
-<summary><strong>See all 13 <code>ask sj</code> examples</strong></summary>
+<summary><strong>5. Want a shortcut?</strong></summary>
+
+Use **`ask sj`** (or **`ask Second Judge`**) to start a request. You do not need to remember any of the 13 tool names. Your agent reads the bundled skill, picks the right MCP tool automatically, fills the arguments from your message and context, and calls it.
 
 | Say this | Agent calls | What you get |
 | --- | --- | --- |
@@ -177,9 +176,9 @@ You do not need to remember any of the 13 tool names. Start a request with **`as
 | `ask sj gate this patch and the claim "tests pass" using <log>` | `secondjudge_gate` | Patch review plus completion-claim verification in one call |
 | `ask sj evaluate this agent trajectory for whether it recovered from the failed tool call: <trajectory>` | `secondjudge_trajectory` | Typed answers with evidence spans from raven-1 |
 
-</details>
-
 `ask sj` is a routing shortcut, not a separate tool of its own: it maps your request to one of the thirteen `secondjudge_*` tools, keeping the same typed output and fail-closed behavior. If a required input is missing, your agent asks one concise question instead of guessing. The bundled skill (installed automatically by the agent install prompt, or copy `skills/secondjudge` manually) teaches the routing, and the server also advertises it in its initialize instructions.
+
+</details>
 
 > **Status:** Early software. Product identity and naming: [docs/IDENTITY.md](docs/IDENTITY.md). The npm package is `secondjudge-mcp`.
 
@@ -378,23 +377,47 @@ Keys and model IDs keep their upstream names. Results report `model_status` as `
 
 ## ❓ FAQ
 
-**Why not just ask my agent to review its own work?**
+<details>
+<summary><strong>Why not just ask my agent to review its own work?</strong></summary>
+
 It will, using the same model, context, and blind spots. Second Judge adds a separate decision model with typed, fail-closed judgments.
 
-**Is this "another LLM review"?**
+</details>
+
+<details>
+<summary><strong>Is this "another LLM review"?</strong></summary>
+
 No. It returns typed structures: probability distributions, verdicts, scores, action labels, and confidence. Your code applies the thresholds and policy.
 
-**Does my data go anywhere?**
+</details>
+
+<details>
+<summary><strong>Does my data go anywhere?</strong></summary>
+
 By default, the text and media you send go to your configured decision-model provider, and Second Judge stores nothing itself. Opt-in features keep their own local records (for example, trajectory observations and private evidence receipts); cloud review in the evidence CLI requires explicit permission. See [docs/EVIDENCE.md](docs/EVIDENCE.md) and [examples/trajectory-hook.md](examples/trajectory-hook.md).
 
-**Which harnesses does it work with?**
+</details>
+
+<details>
+<summary><strong>Which harnesses does it work with?</strong></summary>
+
 Any MCP client. See the [harness guides](#-install-by-harness) for the ones with copy-paste configs.
 
-**Can I use it for free / with my own model?**
+</details>
+
+<details>
+<summary><strong>Can I use it for free / with my own model?</strong></summary>
+
 Yes. The server is MIT-licensed; you pay only your provider for usage. Bring your own key and model, or pick any Decisions model OpenRouter offers.
 
-**Does it support images, PDFs, audio, and video?**
+</details>
+
+<details>
+<summary><strong>Does it support images, PDFs, audio, and video?</strong></summary>
+
 Yes, as optional `media` attachments through OpenRouter or compatible endpoints when the model supports that modality. Providers without support return a clear error. Screen media before trusting it, and verify high-consequence facts against the original source.
+
+</details>
 
 <div align="right"><a href="#second-judge"><img src="https://img.shields.io/badge/-BACK_TO_TOP-black?style=flat-square" alt="Back to top" /></a></div>
 
