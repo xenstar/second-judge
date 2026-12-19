@@ -158,7 +158,7 @@ Your agent calls `secondjudge_verify` and gets back `contradicted` with a confid
 <details>
 <summary><strong>5. Want a shortcut?</strong></summary>
 
-Use **`ask sj`** (or **`ask Second Judge`**) to start a request. You do not need to remember any of the 13 tool names. Your agent reads the bundled skill, picks the right MCP tool automatically, fills the arguments from your message and context, and calls it.
+**Shortcut: `ask sj`** (or **`ask Second Judge`**). You do not need to remember any of the 13 tool names. Your agent reads the bundled skill, picks the right MCP tool automatically, fills the arguments from your message and context, and calls it.
 
 | Say this | Agent calls | What you get |
 | --- | --- | --- |
