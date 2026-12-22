@@ -387,3 +387,57 @@ test("capped drift checks enforce zero, request, token, latency, outage and conc
   assert.match(decision.advisoryFor("on_track", 0.3, snapshot), /uncertain/);
   assert.match(decision.advisoryFor("unexpected_choice", 0.9, snapshot), /Unrecognized/);
 });
+
+test("JM-94 default drift transport merges OS-trusted CA certificates once before fetching", async () => {
+  let setCalls = 0;
+  let stored = null;
+  const tls = {
+    getCACertificates(kind) { return kind === "system" ? ["SYSTEM-ROOT"] : ["BUNDLED-ROOT"]; },
+    setDefaultCACertificates(certs) { setCalls += 1; stored = certs; },
+  };
+  const first = decision.mergeSystemCaCertificates(tls);
+  assert.equal(first.applied, true);
+  assert.equal(first.added, 1);
+  assert.equal(setCalls, 1);
+  assert.deepEqual(stored, ["BUNDLED-ROOT", "SYSTEM-ROOT"]);
+  assert.equal(decision.mergeSystemCaCertificates(tls).reason, "already-merged");
+  assert.equal(setCalls, 1, "the merge runs at most once per TLS module");
+
+  assert.equal(decision.mergeSystemCaCertificates({ getCACertificates() { return []; } }).reason, "unsupported");
+  const throwing = {
+    getCACertificates() { throw new Error("store offline"); },
+    setDefaultCACertificates() {},
+  };
+  assert.equal(decision.mergeSystemCaCertificates(throwing).reason, "error");
+
+  // The default transport (real fetch) merges the OS store before the first request.
+  const originalFetch = globalThis.fetch;
+  let mergeCalls = 0;
+  let fetchCalls = 0;
+  const transportTls = {
+    getCACertificates(kind) { return kind === "system" ? ["SYSTEM-ROOT"] : ["BUNDLED-ROOT"]; },
+    setDefaultCACertificates() { mergeCalls += 1; },
+  };
+  globalThis.fetch = async () => { fetchCalls += 1; return { ok: true, json: async () => ({ answers: {}, usage: {} }) }; };
+  try {
+    const transport = decision.defaultFetchTransport({ apiKey: "test-key", tlsModule: transportTls });
+    await transport({ model: decision.PINNED_MODEL });
+    assert.equal(mergeCalls, 1);
+    assert.equal(fetchCalls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  // A caller-supplied fetch implementation (tests or custom transports) is left untouched.
+  let touched = 0;
+  const custom = decision.defaultFetchTransport({
+    apiKey: "test-key",
+    fetchImpl: async () => ({ ok: true, json: async () => ({ answers: {}, usage: {} }) }),
+    tlsModule: {
+      getCACertificates() { touched += 1; return []; },
+      setDefaultCACertificates() {},
+    },
+  });
+  await custom({ model: decision.PINNED_MODEL });
+  assert.equal(touched, 0);
+});

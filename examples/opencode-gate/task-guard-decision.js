@@ -17,6 +17,41 @@ const DEFAULTS = Object.freeze({
   reserveTokens: 900,
 });
 
+// A TLS-inspecting proxy can present a certificate chain rooted in the OS store
+// rather than Node's bundled roots. Hook processes do not always inherit
+// NODE_OPTIONS or NODE_EXTRA_CA_CERTS, so merge the OS store once when the
+// runtime exposes the certificate APIs (Node 24.7+); older Node stays as-is.
+const systemCaMergedFor = new WeakSet();
+
+function mergeSystemCaCertificates(tlsModule) {
+  let tls = tlsModule;
+  if (tls === undefined) {
+    try {
+      tls = require("node:tls");
+    } catch {
+      return { applied: false, reason: "tls-unavailable" };
+    }
+  }
+  if (!tls || typeof tls.getCACertificates !== "function" || typeof tls.setDefaultCACertificates !== "function") {
+    return { applied: false, reason: "unsupported" };
+  }
+  if (systemCaMergedFor.has(tls)) return { applied: false, reason: "already-merged" };
+  try {
+    const defaults = tls.getCACertificates("default");
+    const system = tls.getCACertificates("system");
+    if (!Array.isArray(defaults) || !Array.isArray(system) || system.length === 0) {
+      return { applied: false, reason: "no-system-certificates" };
+    }
+    const merged = Array.from(new Set([...defaults, ...system]));
+    const applied = merged.length > defaults.length;
+    if (applied) tls.setDefaultCACertificates(merged);
+    systemCaMergedFor.add(tls);
+    return { applied, added: merged.length - defaults.length };
+  } catch {
+    return { applied: false, reason: "error" };
+  }
+}
+
 function positiveInt(value, fallback, max = 1000000) {
   const n = Number(value);
   return Number.isFinite(n) && n >= 0 ? Math.min(max, Math.floor(n)) : fallback;
@@ -129,9 +164,10 @@ function advisoryFor(choice, confidence, snapshot) {
   return "[Second Judge Task Guard] Unrecognized drift judgment; treat it as review and check the evidence manually." + suffix;
 }
 
-function defaultFetchTransport({ apiKey, baseUrl = "https://openrouter.ai/api", model = PINNED_MODEL, fetchImpl = fetch, timeoutMs = 8000 }) {
+function defaultFetchTransport({ apiKey, baseUrl = "https://openrouter.ai/api", model = PINNED_MODEL, fetchImpl = fetch, timeoutMs = 8000, tlsModule }) {
   if (!apiKey) throw new Error("OPENROUTER_API_KEY is required for live Task Guard drift checks");
   return async (request, signal) => {
+    if (fetchImpl === globalThis.fetch) mergeSystemCaCertificates(tlsModule);
     const root = String(baseUrl).replace(/\/+$/, "");
     const url = /\/alpha\/decisions$/.test(root) ? root : root + "/alpha/decisions";
     const timeoutSignal = timeoutMs > 0 && typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
@@ -220,4 +256,5 @@ module.exports = {
   budgetSnapshot,
   beginAttempt,
   finishAttempt,
+  mergeSystemCaCertificates,
 };

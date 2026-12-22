@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Made Task Guard drift checks merge the OS-trusted CA store into Node's default TLS certificates when the runtime supports it, so a local TLS-inspecting proxy no longer turns drift judgments into `fetch failed` on machines where hook processes miss `NODE_OPTIONS` or `NODE_EXTRA_CA_CERTS` (JM-94).
+
 ## 0.20.0
 
 ### Added
