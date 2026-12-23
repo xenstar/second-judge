@@ -236,8 +236,16 @@ export async function runConnectCodex(options: ConnectCodexOptions = {}): Promis
   const nodePath = options.nodePath ?? process.execPath;
   const packageRoot = options.packageRoot ?? fileURLToPath(new URL("..", import.meta.url));
   const entryPath = options.entryPath ?? fileURLToPath(new URL("./index.js", import.meta.url));
-  if (transportKind === "stdio" && /(^|[\\/])_npx([\\/]|$)/i.test(entryPath)) {
-    err("This command is running from an ephemeral npx cache. Run `npm install -g secondjudge-mcp@latest`, then run `secondjudge-mcp connect codex`.\n");
+  const npxCachePattern = /(^|[\\/])_npx([\\/]|$)/i;
+  const installerPath = join(packageRoot, "scripts", "windows", "install-http-autostart.ps1");
+  const fromNpxCache =
+    transportKind === "stdio"
+      ? npxCachePattern.test(entryPath)
+      : npxCachePattern.test(packageRoot) || npxCachePattern.test(installerPath);
+  if (fromNpxCache) {
+    const rerun =
+      transportKind === "http" ? "secondjudge-mcp connect codex --transport http" : "secondjudge-mcp connect codex";
+    err(`This command is running from an ephemeral npx cache. Run \`npm install -g secondjudge-mcp@latest\`, then run \`${rerun}\`.\n`);
     return 1;
   }
 
@@ -300,7 +308,7 @@ export async function runConnectCodex(options: ConnectCodexOptions = {}): Promis
 
   try {
     if (transportKind === "http") {
-      const installer = join(packageRoot, "scripts", "windows", "install-http-autostart.ps1");
+      const installer = installerPath;
       if (!existsSync(installer)) throw new Error(`Windows autostart installer not found: ${installer}`);
       const installArgs = [
         "-NoProfile",
