@@ -1,6 +1,6 @@
 {
   "name": "secondjudge",
-  "version": "0.20.0",
+  "version": "0.20.1",
   "description": "Second Judge completion gate and advisory Task Guard for Codex. Blocks Backlog.md Done transitions without an accepted secondjudge_gate receipt, injects the Definition of Done gate item after backlog init, reminds when edits are unjudged, adds stalled-work advisories with capped Jev drift checks, and writes a local audit log. Hooks and skill only: it does not register an MCP server.",
   "author": {
     "name": "Shadman",
