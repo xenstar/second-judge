@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Refused Windows HTTP autostart registration from an ephemeral `npx` cache in `secondjudge-mcp connect codex --transport http`, so the logon task can never store a package path that disappears after reboot (JM-95).
 - Made Task Guard drift checks merge the OS-trusted CA store into Node's default TLS certificates when the runtime supports it, so a local TLS-inspecting proxy no longer turns drift judgments into `fetch failed` on machines where hook processes miss `NODE_OPTIONS` or `NODE_EXTRA_CA_CERTS` (JM-94).
 
 ## 0.20.0

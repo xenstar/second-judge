@@ -191,6 +191,9 @@ npm install -g secondjudge-mcp@latest
 secondjudge-mcp connect codex --transport http --start
 ```
 
+Running this HTTP flow from an ephemeral `npx` cache is refused, because the
+logon task stores the package path and that cache can disappear after a reboot.
+
 The explicit HTTP flow runs the packaged Windows installer from its installed
 location and registers the loopback URL through the official Codex CLI. It
 copies the supervisor and its helper to `%LOCALAPPDATA%\secondjudge-mcp\http\`,

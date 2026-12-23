@@ -331,6 +331,24 @@ test("connect codex refuses an ephemeral npx entry path before inspecting Codex"
   assert.equal(code, 1);
 });
 
+test("connect codex HTTP refuses an ephemeral npx package root before inspecting Codex", async () => {
+  const stderr = [];
+  const packageRoot = "C:\\Users\\A\\AppData\\Local\\npm-cache\\_npx\\abc123\\node_modules\\secondjudge-mcp";
+  const code = await runConnectCodex({
+    transport: "http",
+    start: true,
+    packageRoot,
+    entryPath: join(packageRoot, "dist", "index.js"),
+    runner: () => assert.fail("must not run"),
+    writeStderr: (text) => stderr.push(text),
+    platform: "win32",
+  });
+  assert.equal(code, 1);
+  assert.match(stderr.join(""), /ephemeral npx cache/);
+  assert.match(stderr.join(""), /npm install -g secondjudge-mcp@latest/);
+  assert.match(stderr.join(""), /connect codex --transport http/);
+});
+
 test("Codex env_vars patcher preserves existing names, comments, and CRLF; rejects multiline arrays", () => {
   const source = [
     "# keep",
