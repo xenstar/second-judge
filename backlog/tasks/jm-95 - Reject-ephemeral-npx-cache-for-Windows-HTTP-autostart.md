@@ -5,9 +5,9 @@ status: In Progress
 assignee:
   - '@opencode'
 created_date: '2026-12-23T09:24:18Z'
-updated_date: '2026-12-23T09:29:15Z'
+updated_date: '2026-12-23T09:29:59Z'
 field_updated_at:
-  content: '2026-12-23T09:29:15.366Z'
+  content: '2026-12-23T09:29:59.232Z'
 labels: []
 dependencies: []
 modified_files:
@@ -42,5 +42,5 @@ The Windows HTTP connect flow delegates to the packaged installer, which records
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Implemented in task-JM-95: HTTP transport now rejects an ephemeral _npx packageRoot/installer path before inspecting Codex or invoking PowerShell, with global-install rerun guidance. Existing stdio refusal preserved and installer path reused. Docs and CHANGELOG updated. Verified: npm run build and npm run typecheck pass; focused connect+autostart tests 12/12; full npm test 529/529 after normalizing CRLF on the fresh-worktree ClassEval dataset file (known pre-existing fresh-worktree hash issue; dataset not committed). PR pending.
+Implemented in task-JM-95: HTTP transport now rejects an ephemeral _npx packageRoot/installer path before inspecting Codex or invoking PowerShell, with global-install rerun guidance. Existing stdio refusal preserved and installer path reused. Docs and CHANGELOG updated. Verified: npm run build and npm run typecheck pass; focused connect+autostart tests 12/12; full npm test 529/529 after normalizing CRLF on the fresh-worktree ClassEval dataset file (known pre-existing fresh-worktree hash issue; dataset not committed). PR #26 opened against main: https://github.com/xenstar/second-judge/pull/26 (left open and unmerged for user testing).
 <!-- SECTION:NOTES:END -->
