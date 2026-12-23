@@ -29,7 +29,7 @@ npm test            # unit tests, offline
 npm run test:e2e    # live API tests, requires TYPESAFE_API_KEY
 ```
 
-Both suites must pass before a pull request can merge. If you add behavior, add the test that would have caught its absence.
+CI runs `npm run typecheck`, `npm run build`, and `npm test` (the offline suite), and the required `test` check must pass before a pull request can merge. `npm run test:e2e` runs only when `TYPESAFE_API_KEY` is configured. If you add behavior, add the test that would have caught its absence.
 
 ## Pull requests
 
@@ -40,6 +40,12 @@ Both suites must pass before a pull request can merge. If you add behavior, add 
 - Preserve fail-closed behavior: malformed or low-confidence answers must route to review/escalate, not pass.
 - By contributing, you agree your contribution is licensed under the MIT License.
 - Please be kind and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Maintainer releases
+
+Only maintainers publish. Do not bump the package version or run `npm publish` from a normal contributor pull request.
+
+When the owner has authorized shipping a change, maintainers follow the [release SOP](docs/RELEASE.md): merge completed PRs through protected `main` after the required `test` check, prepare and verify a `release/vX.Y.Z` PR, merge it, tag the merge commit, publish the GitHub release, publish to npm, and verify registry propagation and `gitHead`. Merging on GitHub does not update npm; the npm publish is a separate, explicit step. Never reuse or move a release tag.
 
 ## Notes
 
