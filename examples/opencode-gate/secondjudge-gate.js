@@ -32,8 +32,10 @@ function loadFreshHelper(modulePath) {
 
 // OpenCode can hot-reload this gate without restarting its CommonJS cache.
 // Evict the helper entries so a reload never pairs new callers with stale APIs.
-const TaskGuard = loadFreshHelper("./task-guard.js");
-const TaskGuardDecision = loadFreshHelper("./task-guard-decision.js");
+// Keep helpers below the direct plugin scan path so OpenCode does not load
+// them as standalone plugins.
+const TaskGuard = loadFreshHelper("./secondjudge/task-guard.js");
+const TaskGuardDecision = loadFreshHelper("./secondjudge/task-guard-decision.js");
 
 const DOD_ITEM = "secondjudge_gate returned auto accept on the final diff, test output, and claims; receipt recorded in notes.";
 const RECEIPT_RE = /(?:\bSecond Judge:\s*✅\s*(?:Accepted|Checked and approved|Passed)\b[^\r\n]*\bsecondjudge_gate\b|\bSecondJudge:\s*secondjudge_gate\b[^\r\n]*\|\s*(?:✅\s*)?accepted\b)/i;

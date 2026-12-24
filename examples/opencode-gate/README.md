@@ -21,7 +21,7 @@ Optional OpenCode plugin + commands that surface Second Judge earlier at decisio
 
 Task Guard watches every OpenCode session once the plugin files are installed; no project file or environment variable is needed. The completion gate still works from the single plugin file if `task-guard.js` / `task-guard-decision.js` are absent.
 
-- Copy `task-guard.js` and `task-guard-decision.js` beside the plugin with `secondjudge-gate.js`.
+- Put `task-guard.js` and `task-guard-decision.js` in the `plugins/secondjudge/` subdirectory, not directly beside `secondjudge-gate.js`. OpenCode 2 loads each JavaScript file directly under `plugins/` as a plugin; keeping the helpers in a subdirectory prevents them from being mistaken for standalone plugins.
 - The objective is taken directly from the latest user prompt in the OpenCode session context messages. A new substantive user prompt redirects the objective and resets loop history; a short follow-up such as "continue" keeps the current objective. No `.secondjudge/task.json` file is used.
 - Local detection is on by default and itself makes no model calls. Model-backed drift checks are also on by default and capped; set `SECONDJUDGE_TASK_GUARD_DRIFT=0` for local-only mode, or `SECONDJUDGE_TASK_GUARD=0` to turn Task Guard off entirely.
 - Drift checks run at the 5th, 12th, 24th and 40th observed tool step and whenever the local guard raises an anomaly; all triggers share one per-session budget and run only when an `OPENROUTER_API_KEY` or injected transport is available. Default model is pinned to `typesafe/jev-1.16-20261216` (override with `SECONDJUDGE_TASK_GUARD_MODEL` for an explicit experiment).
@@ -57,16 +57,22 @@ Hook limitations: the plugin needs the OpenCode session context hook to expose `
 ## Install
 
 ```powershell
-Copy-Item .\secondjudge-gate.js "$env:USERPROFILE\.config\opencode\plugins\secondjudge-gate.js"
+$pluginDir = "$env:USERPROFILE\.config\opencode\plugins"
+$helperDir = Join-Path $pluginDir "secondjudge"
+New-Item -ItemType Directory -Path $helperDir -Force | Out-Null
+Copy-Item .\secondjudge-gate.js $pluginDir
+Copy-Item .\secondjudge\task-guard.js, .\secondjudge\task-guard-decision.js $helperDir
 Copy-Item .\verify.md, .\finish-task.md "$env:USERPROFILE\.config\opencode\commands\"
 Copy-Item .\secondjudge-audit.ps1 "$env:USERPROFILE\.config\opencode\scripts\secondjudge-audit.ps1"
 ```
+
+If an older install left `task-guard.js` or `task-guard-decision.js` directly under `$pluginDir`, remove those top-level copies after the nested copies are in place.
 
 Reload OpenCode or restart it, then open a new session. The plugin requires the `secondjudge` MCP server and the agent rule block from [docs/install/README.md](../../docs/install/README.md#default-agent-rule-to-make-second-judge-get-called).
 
 ## Verify it loaded
 
-Start or reload OpenCode, then open a new session and check its log (`~/.local/share/opencode/log/opencode.log` on Windows) for a successful `loading plugin` entry for `secondjudge-gate.js` with no following `failed to load plugin` warning. If an older copy was already loaded, replace the installed file and reload or restart before testing; editing the repository copy alone does not update the installed plugin.
+Start or reload OpenCode, then open a new session and check its log (`~/.local/share/opencode/log/opencode.log` on Windows) for a successful `loading plugin` entry for `secondjudge-gate.js` with no following `failed to load plugin` warning. The two helpers under `plugins/secondjudge/` should not appear as separately loaded plugins. If an older copy was already loaded, replace the installed files and reload or restart before testing; editing the repository copy alone does not update the installed plugin.
 
 On the first model turn, `~/.config/opencode/secondjudge-audit.jsonl` should gain a `pre_decision_reminder` record even before any file edit. After a completed `secondjudge_decide` call it gains a `decision_call` record, and `session_idle` shows `decisionConsulted: true`. After ordinary edits you can still expect the separate `judge_call` and `session_idle` records used by the completion gate, or a `blocked` record when a Done edit is refused.
 

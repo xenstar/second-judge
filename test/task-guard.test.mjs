@@ -18,8 +18,8 @@ delete process.env.SECONDJUDGE_TASK_OBJECTIVE;
 
 const require = createRequire(import.meta.url);
 const plugin = require("../examples/opencode-gate/secondjudge-gate.js");
-const guard = require("../examples/opencode-gate/task-guard.js");
-const decision = require("../examples/opencode-gate/task-guard-decision.js");
+const guard = require("../examples/opencode-gate/secondjudge/task-guard.js");
+const decision = require("../examples/opencode-gate/secondjudge/task-guard-decision.js");
 const { judgeAcceptance, detectJudgeKind } = plugin.server._internals;
 const COMPLETION_REMINDER = plugin.server._internals.COMPLETION_REMINDER;
 const AUDIT_FILE = path.join(tmpHome, ".config", "opencode", "secondjudge-audit.jsonl");

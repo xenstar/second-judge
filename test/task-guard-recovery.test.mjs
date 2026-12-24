@@ -15,7 +15,7 @@ delete process.env.OPENROUTER_API_KEY;
 
 const require = createRequire(import.meta.url);
 const plugin = require("../examples/opencode-gate/secondjudge-gate.js");
-const guard = require("../examples/opencode-gate/task-guard.js");
+const guard = require("../examples/opencode-gate/secondjudge/task-guard.js");
 const AUDIT_FILE = path.join(tmpHome, ".config", "opencode", "secondjudge-audit.jsonl");
 
 function readAudit() {

@@ -95,7 +95,7 @@ function writeTranscript(name, records) {
 test("Codex Task Guard helper copies stay byte-identical to the OpenCode sources", () => {
   for (const file of ["task-guard.js", "task-guard-decision.js"]) {
     const codex = fs.readFileSync(path.join(pluginRoot, "scripts", file));
-    const openCode = fs.readFileSync(path.join(repoRoot, "examples", "opencode-gate", file));
+    const openCode = fs.readFileSync(path.join(repoRoot, "examples", "opencode-gate", "secondjudge", file));
     assert.deepEqual(codex, openCode, file + " drifted from examples/opencode-gate");
   }
   const hooks = JSON.parse(fs.readFileSync(path.join(pluginRoot, "hooks", "hooks.json"), "utf8"));
