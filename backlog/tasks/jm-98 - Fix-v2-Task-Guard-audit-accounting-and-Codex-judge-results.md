@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-12-24T18:47:51Z'
-updated_date: '2026-12-24T19:23:30Z'
+updated_date: '2026-12-24T19:32:43Z'
 field_updated_at:
   status: '2026-12-24T18:48:24.294Z'
   assignee: '2026-12-24T18:48:24.294Z'
-  content: '2026-12-24T19:23:30.296Z'
+  content: '2026-12-24T19:32:43.430Z'
 labels: []
 milestone: m-0
 dependencies: []
@@ -58,4 +58,6 @@ JM-98 implementation notes (2026-12-25): OpenCode v2 judge detection now trusts 
 Verification: npm run build passed; npm run typecheck passed; targeted suite node --test test/codex-gate.test.mjs test/codex-task-guard.test.mjs test/opencode-gate.test.mjs test/task-guard.test.mjs passed 40/40. Full npm test passed 525/531 with six failures outside this patch: four bench-classeval dataset SHA-256 mismatches, one evidence Windows-sandbox symlink EPERM, and one task-guard-live timeout/cost-unavailable failure that also fails when run alone.
 
 OpenCode installed gate was updated from the task worktree and its offline smoke test passed (shellKind=null, verifyAccepted=true); backup was saved before replacement. Codex cached plugin was verified in an isolated /tmp smoke as emitting judge_call followed by judge_result accepted=true, then restored to the original approved 0.20.0 script because live Codex hook content needs reapproval/restart. Post-approval audit rows show hooks executing for other Codex sessions, but the restored cached script does not emit judge_result. Live Codex hook/audit verification remains open. Work is local on task-JM-98 only; no push or PR.
+
+Post-commit Codex installation (2026-12-25 03:31 local): installed the committed patched gate.mjs into C:\Users\Shadman\.codex\plugins\cache\second-judge\secondjudge\0.20.0\scripts\gate.mjs. Backed up the previous file to C:\Users\Shadman\.codex\backups\jm98-install-codex-20261225-033150\gate.mjs. Source and installed SHA-256 match: CFCBE55DEC32E8E5C2EDA725922971DB31F8DDBF8884638B5AE5D9959701D91C. Installed-file smoke in an isolated SECONDJUDGE_GATE_HOME exited 0 and wrote judge_call then judge_result (gate, accepted=true, reason=auto_accepted). Live Codex hook verification still requires hook reapproval/restart; broad full-suite failures and AC #6 remain unchanged.
 <!-- SECTION:NOTES:END -->
