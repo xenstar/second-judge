@@ -83,6 +83,26 @@ test("completion reminders clear only on applicable accepted gate/verify results
   // Code Mode execute wrapper is visible when its code invokes a judge and
   // its output carries the matching accepted JSON payload.
   assert.equal(detectJudgeKind("execute", { code: "const r = await tools.secondjudge.secondjudge_gate({});" }), "gate");
+  const shellMetadata = {
+    result: {
+      metadata: {
+        toolCalls: [{ tool: "shell", status: "completed", input: { command: "rg secondjudge_gate" } }],
+      },
+    },
+  };
+  assert.equal(
+    detectJudgeKind("execute", { code: "const r = await tools.secondjudge.secondjudge_gate({});" }, shellMetadata),
+    null,
+    "metadata.toolCalls must override judge names mentioned in a shell/search command"
+  );
+  const verifyMetadata = {
+    result: {
+      metadata: {
+        toolCalls: [{ tool: "secondjudge.secondjudge_verify", status: "completed", input: {} }],
+      },
+    },
+  };
+  assert.equal(detectJudgeKind("execute", { code: "return await tools.secondjudge.secondjudge_verify({});" }, verifyMetadata), "verify");
   await hooks["tool.execute.after"]({ tool: "execute", sessionID: "s2", status: "completed" }, { args: { code: "const r = await tools.secondjudge.secondjudge_gate({});" }, output: "log line\n{\"tool\":\"secondjudge_gate\",\"action\":\"auto\"} trailer" });
   out = { system: [] };
   await hooks["experimental.chat.system.transform"]({ sessionID: "s2" }, out);
@@ -106,6 +126,16 @@ test("judgeAcceptance fails closed on malformed or non-auto results", () => {
   assert.equal(judgeAcceptance("verify", { output: "{\"tool\":\"secondjudge_verify\",\"results\":[]}" }).accepted, false);
   assert.equal(judgeAcceptance("verify", { output: "{\"tool\":\"secondjudge_verify\",\"results\":[{\"verdict\":\"verified\",\"action\":\"auto\"}]}" }).accepted, true);
   assert.equal(judgeAcceptance("verify", { output: "{\"tool\":\"secondjudge_verify\",\"results\":[{\"verdict\":\"verified\",\"action\":\"auto\",\"status\":\"invalid_response\"}]}" }).accepted, false);
+  assert.equal(
+    judgeAcceptance("verify", { output: "Logs:\n" + JSON.stringify({ results: [{ verdict: "verified", action: "auto" }] }) }).accepted,
+    true,
+    "an expected verify call may omit the redundant tool field"
+  );
+  assert.deepEqual(
+    judgeAcceptance("verify", { output: "Logs:\n" + JSON.stringify({ verified: 6, contradicted: 0, unsupported: 0, needs_review: 4 }) }),
+    { accepted: false, reason: "missing_claim_results" },
+    "a count-only verify summary cannot prove every claim was verified"
+  );
 });
 
 test("JM-89.9 parser replays sanitized MCP and Code Mode shapes and diagnoses failures", () => {

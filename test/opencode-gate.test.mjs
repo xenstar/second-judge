@@ -314,6 +314,120 @@ test("2.x setup(ctx) registers tool, session, and event hooks and blocks/allows 
   assert.equal(aborted, true);
 });
 
+test("2.x Code Mode metadata controls judge detection without hiding wrapped results", async () => {
+  const root = makeProject("v2-metadata");
+  const toolHooks = new Map();
+  await plugin.setup({
+    directory: root,
+    tool: { hook: async (name, cb) => toolHooks.set(name, cb) },
+  });
+  const afterHook = toolHooks.get("execute.after");
+  const auditFor = (sessionID) => readAudit().filter((record) => record.sessionID === sessionID);
+
+  await afterHook({
+    tool: "execute",
+    sessionID: "s-meta-shell",
+    status: "completed",
+    input: { code: "const r = await tools.secondjudge.secondjudge_verify({});" },
+    result: {
+      content: [{ type: "text", text: "shell output mentions secondjudge_gate and secondjudge_verify" }],
+      metadata: {
+        toolCalls: [{ tool: "shell", status: "completed", input: { command: "rg secondjudge_gate" } }],
+      },
+    },
+  });
+  assert.equal(auditFor("s-meta-shell").filter((record) => record.type === "judge_call").length, 0);
+
+  await afterHook({
+    tool: "execute",
+    sessionID: "s-meta-empty",
+    status: "completed",
+    input: { code: "const r = await tools.secondjudge.secondjudge_gate({});" },
+    result: {
+      content: [{ type: "text", text: "ordinary output" }],
+      metadata: { toolCalls: [] },
+    },
+  });
+  assert.equal(auditFor("s-meta-empty").filter((record) => record.type === "judge_call").length, 0);
+
+  await afterHook({
+    tool: "execute",
+    sessionID: "s-meta-verify",
+    status: "completed",
+    input: { code: "return await tools.secondjudge.secondjudge_verify({});" },
+    result: {
+      content: [
+        {
+          type: "text",
+          text: "Logs:\n" + JSON.stringify({ results: [{ claim: "x", verdict: "verified", action: "auto" }] }),
+        },
+      ],
+      metadata: {
+        toolCalls: [{ tool: "secondjudge.secondjudge_verify", status: "completed", input: {} }],
+      },
+    },
+  });
+  assert.deepEqual(
+    auditFor("s-meta-verify")
+      .filter((record) => record.type === "judge_call" || record.type === "judge_result")
+      .map((record) => [record.type, record.kind, record.accepted]),
+    [
+      ["judge_call", "verify", undefined],
+      ["judge_result", "verify", true],
+    ]
+  );
+
+  await afterHook({
+    tool: "execute",
+    sessionID: "s-meta-summary",
+    status: "completed",
+    input: { code: "return await tools.secondjudge.secondjudge_verify({});" },
+    result: {
+      content: [
+        {
+          type: "text",
+          text: "Logs:\n" + JSON.stringify({ verified: 6, contradicted: 0, unsupported: 0, needs_review: 4 }),
+        },
+      ],
+      metadata: {
+        toolCalls: [{ tool: "secondjudge.secondjudge_verify", status: "completed", input: {} }],
+      },
+    },
+  });
+  const summary = auditFor("s-meta-summary").find((record) => record.type === "judge_result");
+  assert.equal(summary.accepted, false);
+  assert.equal(summary.reason, "missing_claim_results");
+
+  await afterHook({
+    tool: "execute",
+    sessionID: "s-meta-error",
+    status: "completed",
+    input: { code: "return await tools.secondjudge.secondjudge_verify({});" },
+    result: {
+      content: [{ type: "text", text: 'Error: Invalid arguments for tool "secondjudge_verify"' }],
+      metadata: {
+        toolCalls: [{ tool: "secondjudge.secondjudge_verify", status: "completed", input: {} }],
+      },
+    },
+  });
+  const failed = auditFor("s-meta-error").find((record) => record.type === "judge_result");
+  assert.equal(failed.accepted, false);
+  assert.equal(failed.reason, "missing_or_malformed_result");
+  assert.equal(failed.diagnostic, "no_embedded_judge_payload");
+
+  await afterHook({
+    tool: "execute",
+    sessionID: "s-meta-failed-status",
+    status: "error",
+    error: "tool failed",
+    input: { code: "return await tools.secondjudge.secondjudge_gate({});" },
+    result: { metadata: { toolCalls: [{ tool: "secondjudge.secondjudge_gate" }] } },
+  });
+  const statusFailure = auditFor("s-meta-failed-status").find((record) => record.type === "judge_result");
+  assert.equal(statusFailure.accepted, false);
+  assert.equal(statusFailure.reason, "missing_or_malformed_result");
+});
+
 test("2.x setup(ctx) derives the Task Guard objective from user messages and treats non-zero shell exits as failures", async () => {
   const root = makeProject("v2guard");
   const previous = process.env.SECONDJUDGE_TASK_GUARD;

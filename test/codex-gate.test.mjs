@@ -301,8 +301,12 @@ test("PostToolUse tracks dirty and judged state per session, injects DoD, and wr
   assert.equal(state.dirty, true);
   assert.equal(state.judgedSinceDirty, true);
   assert.equal(state.judgeCalls, 2);
-  assert.equal(readAudit(env).at(-1).type, "judge_call");
-  assert.equal(readAudit(env).at(-1).adjudicative, true);
+  const gateAudit = readAudit(env);
+  assert.equal(gateAudit.at(-2).type, "judge_call");
+  assert.equal(gateAudit.at(-2).adjudicative, true);
+  assert.equal(gateAudit.at(-1).type, "judge_result");
+  assert.equal(gateAudit.at(-1).accepted, false);
+  assert.equal(gateAudit.at(-1).reason, "missing_or_malformed_result");
   assert.equal(runHook("user-prompt-submit", { session_id: "s-edit", prompt: "again" }, env), null);
 
   runHook("post-tool-use", { session_id: "s-edit", cwd: root, tool_name: "Write", tool_input: { path: "x" } }, env);

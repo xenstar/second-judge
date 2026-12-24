@@ -13,6 +13,7 @@ import {
   auditFile,
   guardFile,
   isFollowUpPrompt,
+  judgeAcceptance,
   loadGuardRecord,
   loadState,
   readAudit,
@@ -119,6 +120,112 @@ test("Task Guard response helpers and follow-up detection cover Codex payload sh
   assert.equal(toolResponseText({ content: [{ text: "a" }, { text: "b" }] }), "a\nb");
   assert.equal(isFollowUpPrompt("continue"), true);
   assert.equal(isFollowUpPrompt("now refactor the parser"), false);
+});
+
+test("PostToolUse records accepted, incomplete, and failed gate/verify results", () => {
+  const env = envFor("judge-results", { SECONDJUDGE_TASK_GUARD_DRIFT: "0" });
+  const gate = {
+    tool: "secondjudge_gate",
+    action: "auto",
+    review: { status: "ok" },
+    verification: { summary: { invalid_response: 0 } },
+  };
+  assert.equal(judgeAcceptance("gate", "Logs:\n" + JSON.stringify(gate)).accepted, true);
+  assert.equal(
+    judgeAcceptance("verify", { content: [{ type: "text", text: "Logs:\n" + JSON.stringify({ results: [{ verdict: "verified", action: "auto" }] }) }] }).accepted,
+    true
+  );
+  assert.deepEqual(
+    judgeAcceptance("verify", { output: JSON.stringify({ verified: 6, contradicted: 0, unsupported: 0, needs_review: 4 }) }),
+    { accepted: false, reason: "missing_claim_results" }
+  );
+  assert.equal(
+    judgeAcceptance("verify", { isError: true, output: "Error: invalid arguments" }).reason,
+    "error_result"
+  );
+
+  runHook(
+    "post-tool-use",
+    {
+      session_id: "s-gate-result",
+      cwd: repoRoot,
+      tool_name: "mcp__secondjudge__secondjudge_gate",
+      tool_input: {},
+      tool_response: { content: [{ type: "text", text: JSON.stringify(gate) }] },
+    },
+    env
+  );
+  let rows = readAudit(env).filter((record) => record.sessionID === "s-gate-result");
+  assert.deepEqual(
+    rows.slice(-2).map((record) => [record.type, record.kind, record.accepted, record.reason]),
+    [
+      ["judge_call", undefined, undefined, undefined],
+      ["judge_result", "gate", true, "auto_accepted"],
+    ]
+  );
+
+  runHook(
+    "post-tool-use",
+    {
+      session_id: "s-gate-result",
+      cwd: repoRoot,
+      tool_name: "Edit",
+      tool_input: { file_path: "x" },
+      tool_response: { output: "ok" },
+    },
+    env
+  );
+  assert.equal(loadState("s-gate-result", env).judgedSinceDirty, false);
+
+  runHook(
+    "post-tool-use",
+    {
+      session_id: "s-gate-result",
+      cwd: repoRoot,
+      tool_name: "mcp__secondjudge__secondjudge_verify",
+      tool_input: {},
+      tool_response: {
+        content: [
+          {
+            type: "text",
+            text: "Logs:\n" + JSON.stringify({ verified: 6, contradicted: 0, unsupported: 0, needs_review: 4 }),
+          },
+        ],
+      },
+    },
+    env
+  );
+  rows = readAudit(env).filter((record) => record.sessionID === "s-gate-result");
+  assert.equal(rows.at(-1).type, "judge_result");
+  assert.equal(rows.at(-1).accepted, false);
+  assert.equal(rows.at(-1).reason, "missing_claim_results");
+
+  runHook(
+    "post-tool-use",
+    {
+      session_id: "s-gate-result",
+      cwd: repoRoot,
+      tool_name: "mcp__secondjudge__secondjudge_verify",
+      tool_input: {},
+      tool_response: {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              tool: "secondjudge_verify",
+              results: [{ claim: "x", verdict: "verified", action: "auto" }],
+            }),
+          },
+        ],
+      },
+    },
+    env
+  );
+  rows = readAudit(env).filter((record) => record.sessionID === "s-gate-result");
+  assert.equal(rows.at(-1).type, "judge_result");
+  assert.equal(rows.at(-1).accepted, true);
+  assert.equal(rows.at(-1).reason, "all_claims_verified");
+  assert.equal(loadState("s-gate-result", env).judgedSinceDirty, true);
 });
 
 test("UserPromptSubmit starts, keeps, and redirects the persisted objective", () => {
