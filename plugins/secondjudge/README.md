@@ -14,7 +14,11 @@ for older Codex clients that need the legacy manifest.
 - **PreToolUse** blocks `backlog task edit <ID> -s/--status Done` (and other
   Backlog status flags) when the task file has no accepted `secondjudge_gate`
   receipt. The denial message tells the agent to run `secondjudge_gate` first,
-  append the accepted receipt to the task, and only then mark Done.
+  append the accepted receipt to the task, and only then mark Done. A clear
+  operator override such as `Operator override: user explicitly authorized
+  completion.` is also accepted when the user explicitly authorizes completion
+  despite an unresolved gate; it is recorded as `operator_override`, never as
+  an accepted gate receipt, and the agent must not add it on its own initiative.
 - **PostToolUse** tracks per-session edits and `secondjudge_*` calls in
   `~/.codex/secondjudge-gate/sessions/<session>.json`. Edit/write/patch/
   apply_patch tools and mutating shell commands mark the session dirty; any
@@ -56,7 +60,7 @@ for older Codex clients that need the legacy manifest.
   `SECONDJUDGE_GATE_STRICT=1` to return `decision: "block"` with a reason
   instead; the hook never blocks while `stop_hook_active` is true, so it cannot
   loop.
-- **Audit** appends `judge_call`, `blocked`, `dod_injected`, `stop`, `error`,
+- **Audit** appends `judge_call`, `blocked`, `operator_override`, `dod_injected`, `stop`, `error`,
   and `task_guard_*` records to `~/.codex/secondjudge-audit.jsonl` (one rotated
   `.1` backup once the file reaches 5 MB). The existing
   `examples/opencode-gate/task-guard-report.js --file <audit>` reports local
@@ -64,7 +68,7 @@ for older Codex clients that need the legacy manifest.
 
 Hooks fail open. Unexpected errors or invalid payloads leave stdout empty and
 exit 0 so Codex's own approval flow continues. Only an explicit Backlog Done
-edit without an accepted receipt is denied.
+edit without an accepted receipt or explicit operator override is denied.
 
 ## Install
 
@@ -100,7 +104,7 @@ stdio or HTTP registration.
    `secondjudge_gate`, `secondjudge_verify`, or `secondjudge_review` tool runs;
    utility `secondjudge_*` calls do not clear it.
 3. Try `backlog task edit JM-1 -s Done` for a task without an accepted gate
-   receipt. PreToolUse denies it with the gate instructions.
+   receipt or operator override. PreToolUse denies it with the gate instructions.
 4. Append an accepted receipt (or run the gate and record its approved
    receipt), then retry the Done edit; it proceeds.
 5. To exercise Task Guard locally, send a prompt that states the objective,

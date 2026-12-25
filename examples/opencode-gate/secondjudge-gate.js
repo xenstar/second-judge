@@ -37,6 +37,7 @@ const TaskGuardDecision = loadFreshHelper("./task-guard-decision.js");
 
 const DOD_ITEM = "secondjudge_gate returned auto accept on the final diff, test output, and claims; receipt recorded in notes.";
 const RECEIPT_RE = /(?:\bSecond Judge:\s*✅\s*(?:Accepted|Checked and approved|Passed)\b[^\r\n]*\bsecondjudge_gate\b|\bSecondJudge:\s*secondjudge_gate\b[^\r\n]*\|\s*(?:✅\s*)?accepted\b)/i;
+const OPERATOR_OVERRIDE_RE = /\b(?:Operator\s+override:\s*(?:(?:the\s+)?(?:user|owner|operator)\s+)?(?:explicitly\s+)?authori[sz]ed\s+completion|Operator\s+(?:explicitly\s+)?authori[sz]ed\s+completion)\b/i;
 const AUDIT_FILE = path.join(os.homedir(), ".config", "opencode", "secondjudge-audit.jsonl");
 const PRE_DECISION_REMINDER =
   "[Second Judge] Before committing to a consequential mid-task choice among 2-6 viable approaches, remedies, or next steps, call secondjudge_decide with observed evidence, candidates, priorities, and binding constraints. Routine or deterministic work that leaves one valid option needs no call. Once secondjudge_decide has been consulted, act without repeating this reminder. In OpenCode Code Mode call it as tools.secondjudge.secondjudge_decide via execute; where tools are exposed directly, use secondjudge_decide.";
@@ -47,6 +48,7 @@ const GATE_TOOL_RE = /secondjudge_gate$/i;
 const VERIFY_TOOL_RE = /secondjudge_verify$/i;
 const CODE_MODE_JUDGE_RE = /tools\.secondjudge\.secondjudge_/;
 const JUDGE_ANY_RE = /secondjudge_(?:decide|gate|verify|review|screen|audit|classify|compare|extract|find|rerank|trace|trajectory|probability|agree|disagree|synthesize)/i;
+const CODE_MODE_TOOL_RE = /^(?:execute|code|code[-_ ]?mode)$/i;
 
 function envDisabled(name) {
   const raw = String(process.env[name] ?? "").trim().toLowerCase();
@@ -355,6 +357,10 @@ function detectJudgeKind(tool, args, output) {
   const metadata = metadataJudgeState(output);
   if (metadata.present) return metadata.kind;
 
+  // Only the Code Mode wrapper may invoke judge tools from source. Ordinary
+  // shell/search tools can mention gate names in their commands without being
+  // actual judge calls.
+  if (!CODE_MODE_TOOL_RE.test(String(tool || ""))) return null;
   const code = String((args && (args.code || args.script || args.command)) || "");
   if (CODE_MODE_JUDGE_RE.test(code) || JUDGE_ANY_RE.test(code)) {
     if (/tools\.secondjudge\.secondjudge_gate\b|\bsecondjudge_gate\b/.test(code)) return "gate";
@@ -632,14 +638,21 @@ async function SecondJudgeGatePlugin(ctx) {
       for (const id of change.ids) {
         const task = findTaskFile(cwd, id);
         if (!task && !signedId) continue;
-        if (!task || !RECEIPT_RE.test(task.content)) {
+        const hasGateReceipt = !!task && RECEIPT_RE.test(task.content);
+        const hasOperatorOverride = !!task && OPERATOR_OVERRIDE_RE.test(task.content);
+        const allowOperatorOverride = !signedId && hasOperatorOverride;
+        if (!task || (!hasGateReceipt && !allowOperatorOverride)) {
           audit({ type: "blocked", sessionID: input && input.sessionID, task: id, cwd });
           throw new Error(
             "Second Judge gate blocked marking " + id + " Done. The task has no accepted secondjudge_gate receipt. " +
             "Run secondjudge_gate on the final diff, test output, and claims first (in OpenCode Code Mode, tools.secondjudge.secondjudge_gate via execute). " +
             "Only if it auto-accepts, run: backlog task edit " + id + " --append-notes \"🧑‍⚖️ Second Judge: ✅ Checked and approved — no action needed. (secondjudge_gate; <x/y> statements confirmed)\" and then mark Done. " +
-            "If it does not auto-accept, leave the task In Progress and report the unresolved items."
+            "If it does not auto-accept, leave the task In Progress and report the unresolved items. " +
+            "Alternatively, only when the user explicitly authorizes completion, append: backlog task edit " + id + " --append-notes \"Operator override: user explicitly authorized completion.\" and then mark Done. Never add that override on your own initiative."
           );
+        }
+        if (!hasGateReceipt && allowOperatorOverride) {
+          audit({ type: "operator_override", sessionID: input && input.sessionID, task: id, cwd });
         }
         if (signedId) {
           try {
@@ -831,6 +844,7 @@ SecondJudgeGatePlugin._internals = {
   parseStatusChange,
   findTaskFile,
   RECEIPT_RE,
+  OPERATOR_OVERRIDE_RE,
   DOD_ITEM,
   PRE_DECISION_REMINDER,
   COMPLETION_REMINDER,

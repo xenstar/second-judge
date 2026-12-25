@@ -20,6 +20,7 @@ const {
   parseStatusChange,
   findTaskFile,
   RECEIPT_RE,
+  OPERATOR_OVERRIDE_RE,
   injectDod,
   PRE_DECISION_REMINDER,
   COMPLETION_REMINDER,
@@ -77,6 +78,11 @@ test("helpers: status parsing, task lookup, receipt regex, DoD injection", () =>
   assert.equal(RECEIPT_RE.test("🧑‍⚖️ Second Judge: ✅ Passed — secondjudge_gate — verified."), true);
   assert.equal(RECEIPT_RE.test("SecondJudge: secondjudge_gate | accepted | ok"), true);
   assert.equal(RECEIPT_RE.test("Second Judge: checked"), false);
+  assert.equal(OPERATOR_OVERRIDE_RE.test("Operator override: user explicitly authorized completion."), true);
+  assert.equal(OPERATOR_OVERRIDE_RE.test("Operator authorized completion."), true);
+  assert.equal(OPERATOR_OVERRIDE_RE.test("Operator explicitly authorized completion."), true);
+  assert.equal(OPERATOR_OVERRIDE_RE.test("Operator disposition: accepted for human review."), false);
+  assert.equal(OPERATOR_OVERRIDE_RE.test("Operator override"), false);
 
   const root = makeProject("helpers");
   const task = writeTask(root, "JM-9");
@@ -117,6 +123,13 @@ test("1.x hooks remind before edits, suppress after decide, reset on new turns, 
 
   writeTask(root, "JM-2", "\n🧑‍⚖️ Second Judge: ✅ Accepted — secondjudge_gate — verified.\n");
   await hooks["tool.execute.before"]({ tool: "bash", sessionID: "s-legacy" }, { args: { command: "backlog task edit JM-2 -s Done", workdir: root } });
+
+  writeTask(root, "JM-5", "\nOperator override: user explicitly authorized completion.\n");
+  await hooks["tool.execute.before"]({ tool: "bash", sessionID: "s-legacy" }, { args: { command: "backlog task edit JM-5 -s Done", workdir: root } });
+  const overrideAudit = readAudit().at(-1);
+  assert.equal(overrideAudit.type, "operator_override");
+  assert.equal(overrideAudit.sessionID, "s-legacy");
+  assert.equal(overrideAudit.task, "JM-5");
 
   await hooks["tool.execute.after"]({ tool: "edit", sessionID: "s-legacy" }, { args: { filePath: "x" } });
   out = { system: [] };
@@ -249,6 +262,11 @@ test("2.x setup(ctx) registers tool, session, and event hooks and blocks/allows 
   writeTask(root, "JM-4", "\n🧑‍⚖️ Second Judge: ✅ Accepted — secondjudge_gate — verified.\n");
   await before({ tool: "bash", sessionID: "s-v2", input: { command: "backlog task edit JM-4 -s Done" } });
 
+  writeTask(root, "JM-6", "\nOperator authorized completion.\n");
+  await before({ tool: "bash", sessionID: "s-v2", input: { command: "backlog task edit JM-6 -s Done" } });
+  assert.equal(readAudit().at(-1).type, "operator_override");
+  assert.equal(readAudit().at(-1).task, "JM-6");
+
   // A failed edit must not count as dirty; a completed edit must.
   await afterHook({ tool: "edit", sessionID: "s-v2", status: "error", input: { filePath: "x" }, error: "nope" });
   ev = { sessionID: "s-v2", system: [] };
@@ -349,6 +367,32 @@ test("2.x Code Mode metadata controls judge detection without hiding wrapped res
     },
   });
   assert.equal(auditFor("s-meta-empty").filter((record) => record.type === "judge_call").length, 0);
+
+  await afterHook({
+    tool: "shell",
+    sessionID: "s-shell-command",
+    status: "completed",
+    input: { command: 'backlog task edit JM-1 --append-notes "Second Judge: secondjudge_gate accepted"' },
+    result: { content: [{ type: "text", text: "ok" }] },
+  });
+  assert.equal(auditFor("s-shell-command").filter((record) => record.type === "judge_call").length, 0);
+
+  await afterHook({
+    tool: "execute",
+    sessionID: "s-code-fallback",
+    status: "completed",
+    input: { code: "return await tools.secondjudge.secondjudge_gate({});" },
+    result: { content: [{ type: "text", text: ACCEPTED_GATE }] },
+  });
+  assert.deepEqual(
+    auditFor("s-code-fallback")
+      .filter((record) => record.type === "judge_call" || record.type === "judge_result")
+      .map((record) => [record.type, record.kind, record.accepted]),
+    [
+      ["judge_call", "gate", undefined],
+      ["judge_result", "gate", true],
+    ]
+  );
 
   await afterHook({
     tool: "execute",
