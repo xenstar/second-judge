@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.3
+
+### Fixed
+
+- Added an explicit, audited operator override to the OpenCode and Codex standard Backlog completion gates so an owner-authorized task can be marked Done without fabricating an accepted Second Judge receipt. Accepted receipts remain strict, Enhanced Verification keeps its signed approval requirement, and agents may use the override only after explicit user authorization (JM-99).
+- Stopped OpenCode from treating ordinary shell or search commands that mention judge names as judge calls when result metadata is absent (JM-99).
+
 ## 0.20.2
 
 ### Fixed
