@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import {
   DOD_ITEM,
   RECEIPT_RE,
+  OPERATOR_OVERRIDE_RE,
   auditFile,
   commandFromInput,
   findTaskFile,
@@ -146,6 +147,9 @@ test("helpers: config dir, status parsing, task lookup, receipt regex, DoD injec
   assert.equal(RECEIPT_RE.test("🧑‍⚖️ Second Judge: ✅ Checked and approved — no action needed. (secondjudge_gate; 4/4 statements confirmed)"), true);
   assert.equal(RECEIPT_RE.test("SecondJudge: secondjudge_gate | accepted | ok"), true);
   assert.equal(RECEIPT_RE.test("Second Judge: checked"), false);
+  assert.equal(OPERATOR_OVERRIDE_RE.test("Operator override: user explicitly authorized completion."), true);
+  assert.equal(OPERATOR_OVERRIDE_RE.test("Operator authorized completion."), true);
+  assert.equal(OPERATOR_OVERRIDE_RE.test("Operator disposition: accepted for human review."), false);
 
   const root = makeProject("helpers");
   const task = writeTask(root, "JM-9");
@@ -257,6 +261,23 @@ test("PreToolUse denies Backlog Done without an accepted receipt and allows it w
     runHook("pre-tool-use", { ...payload, tool_name: "shell", tool_input: { command: "backlog task edit JM-3 --status Done" } }, env),
     null
   );
+
+  writeTask(root, "JM-5", "\nOperator override: user explicitly authorized completion.\n");
+  assert.equal(
+    runHook("pre-tool-use", { ...payload, tool_name: "Bash", tool_input: { command: doneCommand("JM-5") } }, env),
+    null
+  );
+  const overrideAudit = readAudit(env).at(-1);
+  assert.equal(overrideAudit.type, "operator_override");
+  assert.equal(overrideAudit.task, "JM-5");
+  assert.equal(overrideAudit.sessionID, "s-deny");
+
+  writeTask(root, "JM-6", "\nOperator authorized completion.\n");
+  assert.equal(
+    runHook("pre-tool-use", { ...payload, tool_name: "Bash", tool_input: { command: doneCommand("JM-6") } }, env),
+    null
+  );
+  assert.equal(readAudit(env).at(-1).type, "operator_override");
 
   writeTask(root, "JM-4");
   assert.equal(

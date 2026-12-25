@@ -36,6 +36,8 @@ export const DOD_ITEM =
   "secondjudge_gate returned auto accept on the final diff, test output, and claims; receipt recorded in notes.";
 export const RECEIPT_RE =
   /(?:\bSecond Judge:\s*✅\s*(?:Accepted|Checked and approved|Passed)\b[^\r\n]*\bsecondjudge_gate\b|\bSecondJudge:\s*secondjudge_gate\b[^\r\n]*\|\s*(?:✅\s*)?accepted\b)/i;
+export const OPERATOR_OVERRIDE_RE =
+  /\b(?:Operator\s+override:\s*(?:(?:the\s+)?(?:user|owner|operator)\s+)?(?:explicitly\s+)?authori[sz]ed\s+completion|Operator\s+(?:explicitly\s+)?authori[sz]ed\s+completion)\b/i;
 export const REMINDER =
   "[Second Judge] Files or commands changed since the last secondjudge_* call. Before your final answer run secondjudge_gate (patch) or secondjudge_verify (claims), and end with a short plain-language receipt, e.g.: " +
   "🧑‍⚖️ Second Judge: ✅ Checked and approved — no action needed. (secondjudge_gate; 4/4 statements confirmed)";
@@ -879,7 +881,9 @@ export function preToolUse(payload = {}, env = process.env) {
   for (const id of change.ids) {
     const task = findTaskFile(cwd, id);
     if (!task) continue;
-    if (!RECEIPT_RE.test(task.content)) {
+    const hasGateReceipt = RECEIPT_RE.test(task.content);
+    const hasOperatorOverride = OPERATOR_OVERRIDE_RE.test(task.content);
+    if (!hasGateReceipt && !hasOperatorOverride) {
       audit({ type: "blocked", sessionID: sid, task: id, cwd }, env);
       return {
         hookSpecificOutput: {
@@ -893,9 +897,15 @@ export function preToolUse(payload = {}, env = process.env) {
             "Only if it auto-accepts, run: backlog task edit " +
             id +
             ' --append-notes "🧑‍⚖️ Second Judge: ✅ Checked and approved — no action needed. (secondjudge_gate; <x/y> statements confirmed)" and then mark Done. ' +
-            "If it does not auto-accept, leave the task In Progress and report the unresolved items.",
+            "If it does not auto-accept, leave the task In Progress and report the unresolved items. " +
+            "Alternatively, only when the user explicitly authorizes completion, append: backlog task edit " +
+            id +
+            ' --append-notes "Operator override: user explicitly authorized completion." and then mark Done. Never add that override on your own initiative.',
         },
       };
+    }
+    if (!hasGateReceipt && hasOperatorOverride) {
+      audit({ type: "operator_override", sessionID: sid, task: id, cwd }, env);
     }
   }
   return null;
