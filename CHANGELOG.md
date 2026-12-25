@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.2
+
+### Fixed
+
+- Fixed OpenCode v2 Code Mode Task Guard accounting so shell/search text that mentions Second Judge is not counted as a judge call; wrapped and metadata-tagged gate/verify results are parsed, while count-only verify summaries fail closed with `missing_claim_results` (JM-98).
+- Recorded malformed and failed judge results with rejection reasons and added Codex `judge_result` audit events for gate/verify calls with accepted status, reason, and optional diagnostic (JM-98).
+
 ## 0.20.1
 
 ### Fixed
