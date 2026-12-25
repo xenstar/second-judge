@@ -391,6 +391,186 @@ export function toolResponseText(response) {
   return undefined;
 }
 
+const JUDGE_PAYLOAD_SKIP_KEYS =
+  /^(?:args|input|inputs|code|script|command|prompt|messages|system|source|toolcalls|tool_calls)$/i;
+const MAX_JUDGE_PAYLOAD_TEXT = 500000;
+
+function isVerifySummaryPayload(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value) || value.tool) return false;
+  return ["verified", "contradicted", "unsupported", "needs_review"].some((key) => typeof value[key] === "number");
+}
+
+function isJudgePayload(value, expectedKind) {
+  if (!value || typeof value !== "object") return false;
+  if (value.tool === "secondjudge_gate" || value.tool === "secondjudge_verify") return true;
+  if (expectedKind === "verify" && (Array.isArray(value.results) || isVerifySummaryPayload(value))) return true;
+  return false;
+}
+
+function parseEmbeddedJudgePayload(text, expectedKind, scan) {
+  const hasJudgeMarker = text.includes("secondjudge_");
+  if (!hasJudgeMarker && !expectedKind) return null;
+  let checked = 0;
+  for (const open of ["{", "["]) {
+    let pos = text.indexOf(open);
+    while (pos !== -1 && checked < 64) {
+      const stack = [open === "{" ? "}" : "]"];
+      let inString = false;
+      let escaped = false;
+      let end = -1;
+      for (let index = pos + 1; index < text.length; index += 1) {
+        const char = text[index];
+        if (inString) {
+          if (escaped) escaped = false;
+          else if (char === "\\") escaped = true;
+          else if (char === '"') inString = false;
+          continue;
+        }
+        if (char === '"') {
+          inString = true;
+          continue;
+        }
+        if (char === "{" || char === "[") stack.push(char === "{" ? "}" : "]");
+        else if (char === "}" || char === "]") {
+          if (stack.pop() !== char) break;
+          if (stack.length === 0) {
+            end = index + 1;
+            break;
+          }
+        }
+      }
+      if (end > pos) {
+        const fragment = text.slice(pos, end);
+        checked += 1;
+        try {
+          const found = inspectJudgeCandidate(JSON.parse(fragment), expectedKind, scan, 0);
+          if (found) return found;
+        } catch {
+          scan.malformed = true;
+        }
+        pos = text.indexOf(open, end);
+      } else {
+        if (hasJudgeMarker || text.slice(pos).includes("secondjudge_")) scan.malformed = true;
+        break;
+      }
+    }
+  }
+  return null;
+}
+
+function inspectJudgeCandidate(value, expectedKind, scan, depth = 0) {
+  if (value == null || depth > 8) return null;
+  scan.nodes += 1;
+  if (scan.nodes > 2000) {
+    scan.malformed = true;
+    return null;
+  }
+  if (Array.isArray(value)) {
+    for (const part of value.slice(0, 128)) {
+      const item = part && part.type === "text" && typeof part.text === "string" ? part.text : part;
+      const found = inspectJudgeCandidate(item, expectedKind, scan, depth + 1);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (typeof value === "object") {
+    if (isJudgePayload(value, expectedKind)) return value;
+    if (scan.seen.has(value)) return null;
+    scan.seen.add(value);
+    for (const key of Object.keys(value)) {
+      if (JUDGE_PAYLOAD_SKIP_KEYS.test(key)) continue;
+      const child = value[key];
+      if (typeof child !== "string" && !Array.isArray(child) && (!child || typeof child !== "object")) continue;
+      const found = inspectJudgeCandidate(child, expectedKind, scan, depth + 1);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (typeof value !== "string") return null;
+  scan.sawText = true;
+  let text = value;
+  if (text.length > MAX_JUDGE_PAYLOAD_TEXT) {
+    text = text.slice(0, MAX_JUDGE_PAYLOAD_TEXT);
+    scan.truncated = true;
+  }
+  const trimmed = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  if (!trimmed) return null;
+  try {
+    const found = inspectJudgeCandidate(JSON.parse(trimmed), expectedKind, scan, depth + 1);
+    if (found) return found;
+  } catch {}
+  if (trimmed.includes("\n") && trimmed.length < 200000) {
+    for (const line of trimmed.split(/\r?\n/).slice(0, 400)) {
+      const item = line.trim();
+      if (!/^[\[{]/.test(item)) continue;
+      try {
+        const found = inspectJudgeCandidate(JSON.parse(item), expectedKind, scan, depth + 1);
+        if (found) return found;
+      } catch {
+        scan.malformed = true;
+      }
+    }
+  }
+  return parseEmbeddedJudgePayload(text, expectedKind, scan);
+}
+
+function inspectJudgeResponse(response, expectedKind) {
+  const scan = { nodes: 0, sawText: false, malformed: false, truncated: false, seen: new WeakSet() };
+  const sawOutput =
+    (typeof response === "string" && !!response.trim()) ||
+    (Array.isArray(response) && response.length > 0) ||
+    (response && typeof response === "object" && Object.keys(response).length > 0);
+  const payload = inspectJudgeCandidate(response, expectedKind, scan, 0);
+  let diagnostic = null;
+  if (!payload) {
+    if (!sawOutput) diagnostic = "missing_result_output";
+    else if (scan.truncated) diagnostic = "truncated_result_output";
+    else if (scan.malformed) diagnostic = "malformed_result_payload";
+    else if (!scan.sawText) diagnostic = "unrecognized_result_shape";
+    else diagnostic = "no_embedded_judge_payload";
+  }
+  return { payload, diagnostic };
+}
+
+export function judgeAcceptance(kind, response) {
+  const inspected = inspectJudgeResponse(response, kind);
+  const payload = inspected.payload;
+  const failedResponse = toolResponseFailed(response);
+  if (!payload) {
+    return {
+      accepted: false,
+      reason: failedResponse ? "error_result" : "missing_or_malformed_result",
+      diagnostic: failedResponse ? "failed_tool_response" : inspected.diagnostic,
+    };
+  }
+  if (kind === "gate") {
+    if (payload.tool !== "secondjudge_gate") return { accepted: false, reason: "wrong_tool_result" };
+    if (payload.error || failedResponse) return { accepted: false, reason: "error_result" };
+    if (payload.action !== "auto") return { accepted: false, reason: "gate_" + String(payload.action || "incomplete") };
+    if (payload.review && payload.review.status === "invalid_response") {
+      return { accepted: false, reason: "invalid_review" };
+    }
+    if (payload.verification && payload.verification.summary && payload.verification.summary.invalid_response > 0) {
+      return { accepted: false, reason: "invalid_claim_result" };
+    }
+    return { accepted: true, reason: "auto_accepted" };
+  }
+  if (kind === "verify") {
+    if (payload.tool && payload.tool !== "secondjudge_verify") return { accepted: false, reason: "wrong_tool_result" };
+    if (payload.error || failedResponse) return { accepted: false, reason: "error_result" };
+    if (!Array.isArray(payload.results) || payload.results.length === 0) {
+      return { accepted: false, reason: "missing_claim_results" };
+    }
+    const allAccepted = payload.results.every(
+      (result) => result && result.verdict === "verified" && result.action === "auto" && result.status !== "invalid_response"
+    );
+    return allAccepted
+      ? { accepted: true, reason: "all_claims_verified" }
+      : { accepted: false, reason: "unresolved_claim_results" };
+  }
+  return { accepted: false, reason: "not_a_completion_check" };
+}
+
 export function applyTaskGuardPrompt(payload = {}, env = process.env) {
   if (!taskGuardEnabled(env)) return;
   const sid = sessionId(payload);
@@ -660,6 +840,20 @@ export function isAdjudicativeSecondJudgeCall(payload = {}) {
   return ADJUDICATIVE_TOOL_RE.test(withoutMcpServer);
 }
 
+function adjudicativeKind(payload = {}) {
+  if (!isAdjudicativeSecondJudgeCall(payload)) return null;
+  const withoutMcpServer = rawToolName(payload).replace(MCP_SERVER_PREFIX_RE, "");
+  const match = withoutMcpServer.match(/(?:^|[._:/-])(gate|verify|review)$/i);
+  return match ? match[1].toLowerCase() : null;
+}
+
+function judgeToolResponse(payload = {}) {
+  for (const key of ["tool_response", "toolResponse", "response"]) {
+    if (Object.prototype.hasOwnProperty.call(payload, key)) return payload[key];
+  }
+  return null;
+}
+
 function payloadInput(payload) {
   return payload.tool_input ?? payload.toolInput ?? payload.args ?? null;
 }
@@ -714,10 +908,26 @@ export function postToolUse(payload = {}, env = process.env) {
   if (isSecondJudgeCall(payload)) {
     const state = loadState(sid, env);
     const adjudicative = isAdjudicativeSecondJudgeCall(payload);
+    const kind = adjudicativeKind(payload);
+    const acceptance = kind === "gate" || kind === "verify" ? judgeAcceptance(kind, judgeToolResponse(payload)) : null;
     state.judgeCalls += 1;
     if (adjudicative) state.judgedSinceDirty = true;
     saveState(sid, state, env);
     audit({ type: "judge_call", sessionID: sid, tool: rawTool, adjudicative }, env);
+    if (acceptance) {
+      audit(
+        {
+          type: "judge_result",
+          sessionID: sid,
+          tool: rawTool,
+          kind,
+          accepted: acceptance.accepted,
+          reason: acceptance.reason,
+          ...(acceptance.diagnostic ? { diagnostic: acceptance.diagnostic } : {}),
+        },
+        env
+      );
+    }
     return null;
   }
 

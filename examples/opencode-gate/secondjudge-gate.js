@@ -93,12 +93,22 @@ function isFollowUpPrompt(text) {
 const MAX_PAYLOAD_TEXT = 500000;
 const PAYLOAD_SKIP_KEYS = /^(args|input|inputs|code|script|command|prompt|messages|system|source|toolcalls)$/i;
 
-function isJudgePayload(value) {
-  return !!value && typeof value === "object" && (value.tool === "secondjudge_gate" || value.tool === "secondjudge_verify");
+function isVerifySummaryPayload(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value) || value.tool) return false;
+  return ["verified", "contradicted", "unsupported", "needs_review"].some((key) => typeof value[key] === "number");
 }
 
-function parseEmbeddedJson(text, scan) {
-  if (!text || !text.includes("secondjudge_")) return null;
+function isJudgePayload(value, expectedKind) {
+  if (!value || typeof value !== "object") return false;
+  if (value.tool === "secondjudge_gate" || value.tool === "secondjudge_verify") return true;
+  if (expectedKind === "verify" && (Array.isArray(value.results) || isVerifySummaryPayload(value))) return true;
+  return false;
+}
+
+function parseEmbeddedJson(text, scan, expectedKind) {
+  if (!text) return null;
+  const hasJudgeMarker = text.includes("secondjudge_");
+  if (!hasJudgeMarker && !expectedKind) return null;
   let checked = 0;
   for (const open of ["{", "["]) {
     let pos = text.indexOf(open);
@@ -122,16 +132,16 @@ function parseEmbeddedJson(text, scan) {
       }
       if (end > pos) {
         const fragment = text.slice(pos, end);
-        if (fragment.includes("secondjudge_")) {
+        if (hasJudgeMarker || expectedKind) {
           checked += 1;
           try {
-            const found = parsePayloadCandidate(JSON.parse(fragment), scan, 0);
+            const found = parsePayloadCandidate(JSON.parse(fragment), scan, 0, expectedKind);
             if (found) return found;
           } catch { scan.malformed = true; }
         }
         pos = text.indexOf(open, end);
       } else {
-        if (text.slice(pos).includes("secondjudge_")) scan.malformed = true;
+        if (hasJudgeMarker || text.slice(pos).includes("secondjudge_")) scan.malformed = true;
         break;
       }
     }
@@ -145,26 +155,31 @@ function parseEmbeddedJson(text, scan) {
  * JSON arrays that mix payloads with log text. Returns the first complete
  * gate/verify payload, or null without guessing.
  */
-function parsePayloadCandidate(value, scan, depth = 0) {
+function parsePayloadCandidate(value, scan, depth = 0, expectedKind = null) {
   if (value == null || depth > 8) return null;
   scan.nodes += 1;
   if (scan.nodes > 2000) { scan.malformed = true; return null; }
   if (Array.isArray(value)) {
     for (const part of value.slice(0, 128)) {
-      const found = parsePayloadCandidate(part && typeof part === "object" && typeof part.text === "string" && part.type === "text" ? part.text : part, scan, depth + 1);
+      const found = parsePayloadCandidate(
+        part && typeof part === "object" && typeof part.text === "string" && part.type === "text" ? part.text : part,
+        scan,
+        depth + 1,
+        expectedKind
+      );
       if (found) return found;
     }
     return null;
   }
   if (typeof value === "object") {
-    if (isJudgePayload(value)) return value;
+    if (isJudgePayload(value, expectedKind)) return value;
     if (scan.seen.has(value)) return null;
     scan.seen.add(value);
     for (const key of Object.keys(value)) {
       if (PAYLOAD_SKIP_KEYS.test(key)) continue;
       const child = value[key];
       if (typeof child !== "string" && !Array.isArray(child) && (!child || typeof child !== "object")) continue;
-      const found = parsePayloadCandidate(child, scan, depth + 1);
+      const found = parsePayloadCandidate(child, scan, depth + 1, expectedKind);
       if (found) return found;
     }
     return null;
@@ -178,7 +193,7 @@ function parsePayloadCandidate(value, scan, depth = 0) {
   const jsonLike = /^[\[{"]/.test(trimmed);
   try {
     const parsed = JSON.parse(trimmed);
-    const found = parsePayloadCandidate(parsed, scan, depth + 1);
+    const found = parsePayloadCandidate(parsed, scan, depth + 1, expectedKind);
     if (found) return found;
   } catch {
     if (jsonLike) scan.malformed = true;
@@ -188,15 +203,15 @@ function parsePayloadCandidate(value, scan, depth = 0) {
       const t = line.trim();
       if (!/^[\[{]/.test(t)) continue;
       try {
-        const found = parsePayloadCandidate(JSON.parse(t), scan, depth + 1);
+        const found = parsePayloadCandidate(JSON.parse(t), scan, depth + 1, expectedKind);
         if (found) return found;
       } catch { scan.malformed = true; }
     }
   }
-  return parseEmbeddedJson(text, scan);
+  return parseEmbeddedJson(text, scan, expectedKind);
 }
 
-function inspectJudgeResult(output) {
+function inspectJudgeResult(output, expectedKind = null) {
   const scan = { nodes: 0, sawText: false, malformed: false, truncated: false, seen: new WeakSet() };
   let sawOutput = false;
   const roots = [];
@@ -211,7 +226,7 @@ function inspectJudgeResult(output) {
   let payload = null;
   for (const root of roots) {
     if (root == null) continue;
-    payload = parsePayloadCandidate(root, scan, 0);
+    payload = parsePayloadCandidate(root, scan, 0, expectedKind);
     if (payload) break;
   }
   let diagnostic = null;
@@ -225,8 +240,8 @@ function inspectJudgeResult(output) {
   return { payload, diagnostic, sawOutput, sawText: scan.sawText, truncated: scan.truncated };
 }
 
-function extractJudgePayload(output) {
-  return inspectJudgeResult(output).payload;
+function extractJudgePayload(output, expectedKind = null) {
+  return inspectJudgeResult(output, expectedKind).payload;
 }
 
 /**
@@ -235,7 +250,7 @@ function extractJudgePayload(output) {
  * malformed/missing output, review/escalate, or unsupported claim never does.
  */
 function judgeAcceptance(kind, output) {
-  const inspected = inspectJudgeResult(output);
+  const inspected = inspectJudgeResult(output, kind);
   const payload = inspected.payload;
   if (!payload) return { accepted: false, reason: "missing_or_malformed_result", diagnostic: inspected.diagnostic };
   if (kind === "gate") {
@@ -247,7 +262,7 @@ function judgeAcceptance(kind, output) {
     return { accepted: true, reason: "auto_accepted" };
   }
   if (kind === "verify") {
-    if (payload.tool !== "secondjudge_verify") return { accepted: false, reason: "wrong_tool_result" };
+    if (payload.tool && payload.tool !== "secondjudge_verify") return { accepted: false, reason: "wrong_tool_result" };
     if (payload.error) return { accepted: false, reason: "error_result" };
     if (!Array.isArray(payload.results) || payload.results.length === 0) return { accepted: false, reason: "missing_claim_results" };
     const allAccepted = payload.results.every((r) => r && r.verdict === "verified" && r.action === "auto" && r.status !== "invalid_response");
@@ -289,10 +304,57 @@ function toolResultText(result) {
   return undefined;
 }
 
-function detectJudgeKind(tool, args) {
-  if (GATE_TOOL_RE.test(tool)) return "gate";
-  if (VERIFY_TOOL_RE.test(tool)) return "verify";
-  if (DECIDE_TOOL_RE.test(tool)) return "decide";
+function judgeKindFromToolName(tool) {
+  const name = String(tool || "");
+  if (GATE_TOOL_RE.test(name)) return "gate";
+  if (VERIFY_TOOL_RE.test(name)) return "verify";
+  if (DECIDE_TOOL_RE.test(name)) return "decide";
+  return /secondjudge/i.test(name) ? "other" : null;
+}
+
+function metadataJudgeState(output) {
+  const toolCalls = [];
+  let sawToolCallList = false;
+  const candidates = [output, output && output.result, output && output.result && output.result.result];
+  for (const candidate of candidates) {
+    const metadata = candidate && typeof candidate === "object" ? candidate.metadata : null;
+    if (!metadata || typeof metadata !== "object" || !Array.isArray(metadata.toolCalls)) continue;
+    sawToolCallList = true;
+    toolCalls.push(...metadata.toolCalls.slice(0, 128));
+  }
+  if (!sawToolCallList) return { present: false, kind: null };
+
+  const kinds = toolCalls
+    .map((call) => {
+      if (typeof call === "string") return judgeKindFromToolName(call);
+      if (!call || typeof call !== "object") return null;
+      return judgeKindFromToolName(call.tool || call.name || call.toolName);
+    })
+    .filter(Boolean);
+  return {
+    present: true,
+    kind: kinds.includes("gate")
+      ? "gate"
+      : kinds.includes("verify")
+        ? "verify"
+        : kinds.includes("decide")
+          ? "decide"
+          : kinds.includes("other")
+            ? "other"
+            : null,
+  };
+}
+
+function detectJudgeKind(tool, args, output) {
+  const directKind = judgeKindFromToolName(tool);
+  if (directKind) return directKind;
+
+  // OpenCode v2 Code Mode wrappers expose the tools they actually invoked in
+  // metadata.toolCalls. When that list exists, never reinterpret shell/search
+  // arguments or their prose as implicit judge calls.
+  const metadata = metadataJudgeState(output);
+  if (metadata.present) return metadata.kind;
+
   const code = String((args && (args.code || args.script || args.command)) || "");
   if (CODE_MODE_JUDGE_RE.test(code) || JUDGE_ANY_RE.test(code)) {
     if (/tools\.secondjudge\.secondjudge_gate\b|\bsecondjudge_gate\b/.test(code)) return "gate";
@@ -300,8 +362,7 @@ function detectJudgeKind(tool, args) {
     if (/tools\.secondjudge\.secondjudge_decide\b|\bsecondjudge_decide\b/.test(code)) return "decide";
     return "other";
   }
-  if (JUDGE_ANY_RE.test(tool)) return /secondjudge/i.test(tool) ? "other" : null;
-  return /secondjudge/i.test(tool) ? "other" : null;
+  return null;
 }
 
 function audit(record) {
@@ -600,7 +661,7 @@ async function SecondJudgeGatePlugin(ctx) {
       const st = getState(sid);
       const args = (output && output.args) || {};
       const command = commandFromArgs(args);
-      const judgeKind = detectJudgeKind(tool, args);
+      const judgeKind = detectJudgeKind(tool, args, output);
 
       if (judgeKind) {
         st.judgeCalls += 1;
@@ -809,10 +870,17 @@ async function setupV2(ctx) {
   });
 
   await ctx.tool.hook("execute.after", async (e) => {
-    if (!e || e.status !== "completed") return;
+    if (!e) return;
+    if (e.status !== "completed" && !detectJudgeKind(e.tool, e.input || {}, { result: e.result, ok: false })) return;
     await hooks["tool.execute.after"](
-      { tool: e.tool, sessionID: e.sessionID },
-      { args: e.input || {}, output: e.result && e.result.output, result: e.result }
+      { tool: e.tool, sessionID: e.sessionID, status: e.status },
+      {
+        args: e.input || {},
+        output: e.result && e.result.output,
+        result: e.result,
+        ok: e.status !== "error",
+        error: e.error,
+      }
     );
   });
 
