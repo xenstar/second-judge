@@ -557,16 +557,19 @@ test("2.x setup(ctx) injects DoD after backlog init and is a no-op for a non-2.x
 
 test("hot reload evicts a stale CJS Task Guard and tolerates older optional APIs", async () => {
   const sourceDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "examples", "opencode-gate");
+  const sourceHelperDir = path.join(sourceDir, "secondjudge");
   const dir = fs.mkdtempSync(path.join(tmpHome, "hot-reload-"));
+  const helperDir = path.join(dir, "secondjudge");
   const gatePath = path.join(dir, "secondjudge-gate.js");
-  const guardPath = path.join(dir, "task-guard.js");
-  const decisionPath = path.join(dir, "task-guard-decision.js");
+  const guardPath = path.join(helperDir, "task-guard.js");
+  const decisionPath = path.join(helperDir, "task-guard-decision.js");
+  fs.mkdirSync(helperDir, { recursive: true });
   fs.copyFileSync(path.join(sourceDir, "secondjudge-gate.js"), gatePath);
-  fs.copyFileSync(path.join(sourceDir, "task-guard-decision.js"), decisionPath);
+  fs.copyFileSync(path.join(sourceHelperDir, "task-guard-decision.js"), decisionPath);
   fs.writeFileSync(
     guardPath,
     [
-      `const fresh = require(${JSON.stringify(path.join(sourceDir, "task-guard.js"))});`,
+      `const fresh = require(${JSON.stringify(path.join(sourceHelperDir, "task-guard.js"))});`,
       "const old = { ...fresh };",
       'for (const name of ["drainWarningEvents", "lastDeliveredWarning", "lastDetection", "recordDetection", "markWarningDelivered", "closeOpenWarnings", "warningSummary"]) delete old[name];',
       "module.exports = old;",
@@ -575,6 +578,12 @@ test("hot reload evicts a stale CJS Task Guard and tolerates older optional APIs
   );
 
   try {
+    assert.deepEqual(
+      fs.readdirSync(dir).filter((name) => name.endsWith(".js")),
+      ["secondjudge-gate.js"],
+      "Task Guard helpers must stay out of OpenCode's direct plugin scan path"
+    );
+
     const root = makeProject("hot-reload");
     const prompt = (id, text) => [{ id, role: "user", content: [{ type: "text", text }] }];
     const failure = { tool: "bash", sessionID: "legacy-cache" };
@@ -591,7 +600,7 @@ test("hot reload evicts a stale CJS Task Guard and tolerates older optional APIs
 
     // Overwrite the helper on disk and reload only the gate, leaving the stale
     // CommonJS helper cached just as OpenCode did during the live failure.
-    fs.copyFileSync(path.join(sourceDir, "task-guard.js"), guardPath);
+    fs.copyFileSync(path.join(sourceHelperDir, "task-guard.js"), guardPath);
     delete require.cache[require.resolve(gatePath)];
     const reloadedPlugin = require(gatePath);
     const reloadedHooks = await reloadedPlugin.server({ directory: root });

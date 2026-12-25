@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Moved the OpenCode Task Guard helpers into a `plugins/secondjudge/` subdirectory and updated the gate and installation docs, preventing OpenCode 2 from treating the helper files as standalone plugins (JM-97).
+
 ## 0.20.3
 
 ### Fixed
