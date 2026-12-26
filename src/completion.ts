@@ -1,5 +1,6 @@
 // Offline completion-gate evaluation primitives. Strict replay mirrors the
 // existing secondjudge_gate projection without making a model call.
+import { createHash } from "node:crypto";
 import {
   claimAction,
   requireCompleteContext,
@@ -559,6 +560,7 @@ export interface CandidateDecision {
   checks: ReturnType<typeof bindRequiredChecks>;
   criteria: ReturnType<typeof evaluateCriteria>;
   riskAssessment: RiskAssessment;
+  blocker?: LedgerBlocker;
 }
 
 /**
@@ -632,6 +634,144 @@ export function evaluateCandidate(input: CompletionCaseInput, rules: ProjectRule
   const action = blockers.length > 0 ? "block" : reasons.some((reason) => reason.includes("required") || reason.includes("unresolved") || reason.includes("malformed") || reason.includes("outside") || reason.includes("different") || reason.includes("not a pass")) ? "review" : (!reasons.length || reasons.every((reason) => reason.endsWith("_passed")) ? "approve" : "review");
   return { policy: "candidate", policyVersion: "completion-candidate-v1", action, risk: riskAssessment.risk, taskCompletionOnly: true, privilegedAuthorizationRequired: riskAssessment.privilegedAuthorizationRequired, reasons: reasons.length ? reasons : ["all_required_evidence_passed"], blockingFindings, advisoryFindings, checks, criteria, riskAssessment };
 }
+export interface LedgerContext {
+  model: string;
+  policyVersion?: string;
+}
+
+export interface LedgerBlocker {
+  code: "evaluation_limit_reached";
+  attempts: number;
+  codes: string[];
+  message: string;
+  nextAction: string;
+}
+
+export interface LedgerEntry {
+  fingerprint: string;
+  taskKey: string;
+  decision: CandidateDecision;
+  blocker?: LedgerBlocker;
+}
+
+export interface CompletionLedger {
+  version: 1;
+  entries: Record<string, LedgerEntry>;
+  tasks: Record<string, { unresolvedAttempts: number }>;
+}
+
+export function createCompletionLedger(): CompletionLedger {
+  return { version: 1, entries: {}, tasks: {} };
+}
+
+const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
+const sortedUnique = (values: string[] | undefined): string[] => [...new Set(values ?? [])].sort();
+const stable = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(stable);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => [key, stable(item)]));
+  }
+  return value;
+};
+const stableJson = (value: unknown): string => JSON.stringify(stable(value));
+
+/**
+ * Fingerprint only substantive inputs. Prose changes, confidence-only rerolls
+ * and advisory wording cannot create a fresh review attempt.
+ */
+export function completionFingerprint(input: CompletionCaseInput, rules: ProjectRules, context: LedgerContext): string {
+  if (!context.model?.trim()) throw new Error("A model identifier is required to scope a completion evaluation.");
+  const policyVersion = context.policyVersion ?? "completion-candidate-v1";
+  const substantive = {
+    taskId: input.taskId ?? input.id ?? null,
+    model: context.model,
+    policyVersion,
+    revision: { head: input.revision?.head, tree: input.revision?.tree, diffDigest: input.revision?.diffDigest },
+    changedFiles: [...(input.changedFiles ?? [])].map((file) => ({ path: file.path, previousPath: file.previousPath ?? null, changeType: file.changeType })).sort((a, b) => (a.path + a.changeType).localeCompare(b.path + b.changeType)),
+    operations: sortedUnique(input.operations),
+    scope: input.scope ?? "known",
+    requirements: sortedUnique((input.requirements ?? []).map((item) => item.id)),
+    criteria: (input.criteria ?? []).map((item) => ({ id: item.id, requirementId: item.requirementId, method: item.method, evidenceIds: sortedUnique(item.evidenceIds) })).sort((a, b) => a.id.localeCompare(b.id)),
+    evidence: (input.evidence ?? []).map((item) => ({ id: item.id, kind: item.kind, revision: item.revision, digest: item.digest ?? null, truncated: item.truncated === true, invalid: item.invalid === true })).sort((a, b) => a.id.localeCompare(b.id)),
+    checks: (input.checks ?? []).map((item) => ({ id: item.id, provenance: item.provenance, exitCode: item.exitCode, skipped: item.skipped === true, applicable: item.applicable !== false, revision: item.revision, resultDigest: item.resultDigest ?? null, testCounts: item.testCounts ?? null })).sort((a, b) => a.id.localeCompare(b.id)),
+    rules: {
+      requiredCheckIds: sortedUnique(rules.requiredCheckIds),
+      requiredCriterionIds: sortedUnique(rules.requiredCriterionIds),
+      allowInapplicableChecks: sortedUnique(rules.allowInapplicableChecks),
+      allowInapplicableCriteria: sortedUnique(rules.allowInapplicableCriteria),
+    },
+    authorization: input.judgment?.authorization ? {
+      humanApproved: input.judgment.authorization.humanApproved === true,
+      revisionDigest: input.judgment.authorization.revisionDigest ?? null,
+      scope: input.judgment.authorization.scope ?? null,
+    } : null,
+  };
+  return sha256(stableJson(substantive));
+}
+
+function taskScopeKey(input: CompletionCaseInput, rules: ProjectRules, context: LedgerContext): string {
+  const policyVersion = context.policyVersion ?? "completion-candidate-v1";
+  return sha256(stableJson({
+    taskId: input.taskId ?? input.id ?? null,
+    model: context.model,
+    policyVersion,
+    revision: input.revision,
+    rules: { requiredCheckIds: sortedUnique(rules.requiredCheckIds), requiredCriterionIds: sortedUnique(rules.requiredCriterionIds) },
+  }));
+}
+
+function makeBlocker(decision: CandidateDecision, attempts: number): LedgerBlocker {
+  const codes = [
+    ...decision.checks.issues.map((issue) => issue.code),
+    ...decision.criteria.issues.map((issue) => issue.code),
+    ...decision.blockingFindings.map((finding) => finding.code),
+  ];
+  return {
+    code: "evaluation_limit_reached",
+    attempts,
+    codes: sortedUnique(codes),
+    message: `Three substantive evaluations left this change unresolved: ${decision.reasons.join(" ")}`,
+    nextAction: "Address the identified failed check, missing/stale evidence or material finding, then submit a changed diff with new evidence. Otherwise request human review. Do not resubmit unchanged work.",
+  };
+}
+
+/** Reuse identical results and stop unresolved work after three substantive attempts. */
+export function evaluateWithLedger(
+  input: CompletionCaseInput,
+  rules: ProjectRules,
+  context: LedgerContext & { ledger?: CompletionLedger; evaluate?: (input: CompletionCaseInput, rules: ProjectRules) => CandidateDecision },
+): { decision: CandidateDecision; reused: boolean; attempts: number; exhausted: boolean; fingerprint: string; taskKey: string; blocker?: LedgerBlocker; ledger: CompletionLedger } {
+  const ledger: CompletionLedger = context.ledger ? structuredClone(context.ledger) : createCompletionLedger();
+  const fingerprint = completionFingerprint(input, rules, context);
+  const taskKey = taskScopeKey(input, rules, context);
+  const existing = ledger.entries[fingerprint];
+  if (existing) {
+    return { decision: existing.decision, reused: true, attempts: ledger.tasks[taskKey]?.unresolvedAttempts ?? 0, exhausted: !!existing.blocker, fingerprint, taskKey, ...(existing.blocker ? { blocker: existing.blocker } : {}), ledger };
+  }
+  const priorAttempts = ledger.tasks[taskKey]?.unresolvedAttempts ?? 0;
+  if (priorAttempts >= 3) {
+    const decision = { ...(Object.values(ledger.entries).find((entry) => entry.taskKey === taskKey)?.decision ?? {}) } as CandidateDecision;
+    const blocker = makeBlocker(decision, priorAttempts);
+    return { decision: { ...decision, action: "block", reasons: [blocker.message, blocker.nextAction] }, reused: false, attempts: priorAttempts, exhausted: true, fingerprint, taskKey, blocker, ledger };
+  }
+  const evaluate = context.evaluate ?? evaluateCandidate;
+  let decision = evaluate(input, rules);
+  let attempts = priorAttempts;
+  let blocker: LedgerBlocker | undefined;
+  if (decision.action === "approve") {
+    attempts = 0;
+  } else {
+    attempts += 1;
+    if (attempts >= 3) {
+      blocker = makeBlocker(decision, attempts);
+      decision = { ...decision, action: "block", reasons: [blocker.message, blocker.nextAction], blocker };
+    }
+  }
+  ledger.tasks[taskKey] = { unresolvedAttempts: attempts };
+  ledger.entries[fingerprint] = { fingerprint, taskKey, decision, ...(blocker ? { blocker } : {}) };
+  return { decision, reused: false, attempts, exhausted: !!blocker, fingerprint, taskKey, ...(blocker ? { blocker } : {}), ledger };
+}
+
 
 
 
