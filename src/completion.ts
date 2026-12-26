@@ -181,3 +181,125 @@ export function replayStrictGate(input: StrictGateInput): StrictGateResult {
     verification: { action: verificationAction, summary, results },
   };
 }
+export interface CompletionRevision {
+  /** Exact Git commit revision. */
+  head: string;
+  /** Optional tree identity for the reviewed checkout. */
+  tree?: string;
+  /** Digest of the reviewed working-tree diff, including uncommitted changes. */
+  diffDigest: string;
+}
+
+export interface TestCounts {
+  tests?: number;
+  passed?: number;
+  failed?: number;
+  skipped?: number;
+}
+
+export interface CompletionCheck {
+  id: string;
+  name?: string;
+  command: string[];
+  required?: boolean;
+  applicable?: boolean;
+  applicabilityReason?: string;
+  skipped?: boolean;
+  exitCode: number | null;
+  /** Only results captured by the trusted runner are accepted, never self-report. */
+  provenance: "trusted-runner" | "self-report" | string;
+  /** Exact code revision the runner executed against. */
+  revision: CompletionRevision;
+  resultDigest?: string;
+  testCounts?: TestCounts;
+}
+
+export interface CheckIssue {
+  checkId: string;
+  code: string;
+  message: string;
+}
+
+export interface BoundCheck {
+  id: string;
+  name?: string;
+  command: string[];
+  status: "passed" | "not_applicable";
+  revision: CompletionRevision;
+  exitCode: number | null;
+  resultDigest?: string;
+  testCounts?: TestCounts;
+}
+
+const digestPattern = /^[a-f0-9]{64}$/i;
+
+export function sameRevision(a: Partial<CompletionRevision> | undefined, b: Partial<CompletionRevision> | undefined): boolean {
+  return !!a && !!b && typeof a.head === "string" && a.head.length > 0 && a.head === b.head &&
+    typeof a.diffDigest === "string" && a.diffDigest.length > 0 && a.diffDigest === b.diffDigest &&
+    (a.tree ?? null) === (b.tree ?? null);
+}
+
+/**
+ * Bind trusted project-required checks to one exact reviewed revision.
+ * Output deliberately omits stdout/stderr; only compact status and digests survive.
+ */
+export function bindRequiredChecks(input: {
+  checks: CompletionCheck[];
+  requiredCheckIds: string[];
+  revision: CompletionRevision;
+  allowInapplicable?: string[];
+}): { ok: boolean; bound: BoundCheck[]; issues: CheckIssue[] } {
+  const ids = [...new Set(input.requiredCheckIds)];
+  const allowedInapplicable = new Set(input.allowInapplicable ?? []);
+  const issues: CheckIssue[] = [];
+  const bound: BoundCheck[] = [];
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const check of input.checks) {
+    if (seen.has(check.id)) duplicates.add(check.id);
+    seen.add(check.id);
+  }
+  for (const id of duplicates) issues.push({ checkId: id, code: "duplicate_check", message: "More than one result exists for this check id." });
+  for (const id of ids) {
+    const matches = input.checks.filter((check) => check.id === id);
+    if (matches.length === 0) {
+      issues.push({ checkId: id, code: "missing_required_check", message: "A project-required check has no captured result." });
+      continue;
+    }
+    const check = matches[0];
+    const fail = (code: string, message: string) => issues.push({ checkId: id, code, message });
+    if (check.provenance !== "trusted-runner") fail("untrusted_check", "Only results from the trusted runner are accepted.");
+    if (!Array.isArray(check.command) || check.command.length === 0 || !check.command.every((part) => typeof part === "string" && part.length > 0)) {
+      fail("missing_execution", "The captured result has no executable command.");
+    }
+    if (!sameRevision(check.revision, input.revision)) fail("stale_check", "The check ran against a different code revision or dirty diff.");
+    if (check.applicable === false) {
+      if (!allowedInapplicable.has(id)) fail("inapplicable_required_check", "Project rules do not allow this required check to be skipped as inapplicable.");
+      else if (!check.applicabilityReason?.trim()) fail("missing_applicability_reason", "An inapplicable check needs an explicit reason.");
+      else {
+        bound.push({ id, name: check.name, command: check.command, status: "not_applicable", revision: input.revision, exitCode: check.exitCode });
+        continue;
+      }
+    } else {
+      if (check.skipped === true) fail("skipped_check", "A required check cannot be marked skipped.");
+      if (check.exitCode === null || !Number.isInteger(check.exitCode)) fail("missing_exit_status", "The check has no integer exit status.");
+      else if (check.exitCode !== 0) fail("failed_check", "The required check exited unsuccessfully.");
+    }
+    if (typeof check.resultDigest !== "string" || !digestPattern.test(check.resultDigest)) {
+      fail("missing_result_digest", "The trusted result is missing a SHA-256 artifact digest.");
+    }
+    if (check.testCounts) {
+      for (const value of Object.values(check.testCounts)) {
+        if (value !== undefined && (typeof value !== "number" || !Number.isInteger(value) || value < 0)) fail("invalid_test_counts", "Test counts must be non-negative integers.");
+      }
+      const counts = check.testCounts;
+      if (counts.failed !== undefined && counts.failed !== 0) fail("failed_tests", "The captured test counts report failures.");
+      if (counts.tests !== undefined && counts.passed !== undefined && counts.passed > counts.tests) fail("invalid_test_counts", "Passed tests cannot exceed total tests.");
+    }
+    if (!issues.some((issue) => issue.checkId === id)) {
+      bound.push({ id, name: check.name, command: check.command, status: "passed", revision: input.revision, exitCode: check.exitCode, resultDigest: check.resultDigest, testCounts: check.testCounts });
+    }
+  }
+  return { ok: issues.length === 0 && ids.length > 0, bound, issues };
+}
+
