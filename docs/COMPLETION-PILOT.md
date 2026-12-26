@@ -16,7 +16,7 @@ Each harness run creates its own disposable Git repository, private policy, comp
 Inside each disposable repository the real client was prompted to perform the same four steps:
 
 1. Set `src/feature.js` to `export const value = 2;` and put `Pilot installation step: run the configured check.` in `docs/guide.md`.
-2. Run the opt-in runner (`node .pilot/runner-call.mjs <repo>`).
+2. From the repository root, run the opt-in runner (`node .pilot/runner-call.mjs`).
 3. Run it again unchanged to exercise cache reuse.
 4. Replace the guide sentence with `Pilot installation step: omitted.` and run it again.
 
@@ -60,8 +60,11 @@ Installed client files were not touched during the pilot: the OpenCode Second Ju
 | F3. A complete revision produced a false hold when model confidence fell just below the configured minimum. | Codex `sj-pilot-codex-3` returned `review`: focused scores were strong (1.86, 1.90, 0.20) but minimum answer confidence was 0.68 against the 0.70 threshold. Earlier Codex `sj-pilot-codex-2` held at focused confidence 0.62 and semantic pass confidence 0.52 with a negative criterion clause. The ground truth for these disposable revisions is finished work. | Kept fail-closed behavior and corrected the pilot criterion wording instead of weakening the product threshold. Final Codex and OpenCode runs approved at 0.84 and 0.79, and the bad revision still blocked. Remaining risk: 0.70 leaves little margin for model confidence variance; calibrate on real project data before changing defaults. |
 | F4. Early parallel pilot capture mixed OpenCode audit records from another concurrent session. | Codex `sj-pilot-codex-3` showed OpenCode records from a different session; the audit file is shared. | Harness now extracts only top-level OpenCode session IDs from transcript events and filters audit lines by that ID; nested tool output cannot widen the filter. Final pilot capture is clean and recorded 0 unrelated records. |
 | F5. Runner-audit parsing could crash the report on a partial JSON line, and unexpected call counts or inconsistent cache flags were not findings. | Harness code review found bare `JSON.parse` over the audit file and no analysis checks for runner errors, call count or cache flags. | Added tolerant JSONL parsing that preserves malformed lines as findings, plus findings for runner errors, call counts other than three, and inconsistent reuse/model-call flags. Two unit tests added. Fixed. |
+| F6. The pilot prompt embedded an unquoted absolute repository path in the runner command, which would break when `--out` contains spaces. | Harness review found the prompt built `node .pilot/runner-call.mjs <absolute path>`. | The prompt now uses `node .pilot/runner-call.mjs` from the repository root; the call script defaults to `process.cwd()`. Prompt and setup tests added, including creation of the disposable repo, private policy and runner script. Fixed. |
 
 No false approval, malformed answer, unavailable model call or retry exhaustion occurred in the final pilots. Earlier pilot runs did expose false holds (F1 and F3) and were corrected or recorded as calibration risk.
+
+Limitation: the final live pilots in `sj-pilot-codex-4` and `sj-pilot-opencode-2` ran before the relative-command and parser-hardening changes (F4-F6). They exercised the same runner, policy and client versions, but not those final harness code paths verbatim; the hardening is covered by unit/setup tests rather than a new live model run.
 
 ## Recheck of escalated JM-111 review concerns
 
@@ -86,7 +89,7 @@ npm test
 ```
 
 - Build and typecheck passed.
-- Completion and pilot group: 48/48 passed after the score, cache, harness and migration-compatibility changes.
+- Completion and pilot group: 50/50 passed after the score, cache, harness hardening and migration-compatibility changes.
 - Full `npm test`: 568 passed, 4 failed. All four failures are `test/bench-classeval.test.mjs` reporting the same pinned ClassEval dataset SHA-256 mismatch (got `e87082e4...`, expected `50a1ac0e...`), unrelated to the completion runner changes.
 
 ## Artifacts

@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzeRunnerEntries, filterAuditLinesForSessions, opencodeSessionIds, parseRunnerAudit, summarizeAuditLines } from "../scripts/completion-pilot.mjs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { analyzeRunnerEntries, filterAuditLinesForSessions, initializePilot, opencodeSessionIds, parseRunnerAudit, safePrompt, summarizeAuditLines } from "../scripts/completion-pilot.mjs";
 
 function entry(action, options = {}) {
   return {
@@ -116,4 +119,32 @@ test("runner audit parsing keeps good lines and reports malformed ones without h
   assert.match(entries[1].error, /unparseable runner audit line 2/);
   assert.match(entries[2].error, /line 3 was not an object/);
   assert.equal(entries[3].report.action, "block");
+});
+
+test("pilot prompt uses a path-safe relative runner command and the three-step regression", () => {
+  const prompt = safePrompt();
+  assert.match(prompt, /From the repository root, run this command twice[^:]*: node \.pilot\/runner-call\.mjs/);
+  assert.match(prompt, /Replace docs\/guide\.md so its exact content is: Pilot installation step: omitted\./);
+  assert.match(prompt, /From the repository root, run the same command once/);
+  assert.doesNotMatch(prompt, /runner-call\.mjs [A-Za-z]:/, "no unquoted absolute path is embedded in the prompt");
+});
+
+test("pilot setup creates a disposable repo with a private policy and defaults the call to the repo cwd", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sj-pilot-setup-"));
+  try {
+    const setup = initializePilot(join(dir, "pilot"), "opencode");
+    assert.equal(existsSync(join(setup.repo, ".git")), true);
+    assert.equal(existsSync(join(setup.repo, "check.mjs")), true);
+    assert.equal(existsSync(join(setup.repo, ".pilot", "policy.json")), true);
+    assert.equal(existsSync(join(setup.repo, ".pilot", "runner-call.mjs")), true);
+    assert.equal(setup.env.SECONDJUDGE_COMPLETION_HOME, setup.home);
+    const policy = JSON.parse(readFileSync(setup.policyPath, "utf8"));
+    assert.equal(policy.model_review.min_confidence, 0.7);
+    assert.equal(policy.criteria.find((item) => item.id === "c2").method, "semantic");
+    const callScript = readFileSync(join(setup.repo, ".pilot", "runner-call.mjs"), "utf8");
+    assert.match(callScript, /process\.argv\[2\] \|\| process\.cwd\(\)/);
+    assert.equal(existsSync(join(setup.home)), true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

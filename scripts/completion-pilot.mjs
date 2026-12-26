@@ -44,17 +44,16 @@ function write(path, content) {
   writeFileSync(path, content, "utf8");
 }
 
-function safePrompt(repo) {
-  const repoLabel = repo.replaceAll("\\", "/");
+export function safePrompt() {
   return [
     "You are testing a local completion policy inside this disposable repository.",
     "Work only inside the current repository; do not use global config, publish, push, or modify plugins.",
     "Follow these steps exactly and do not stop early:",
     "1. Replace src/feature.js so its exact content is: export const value = 2; then a newline.",
     "2. Replace docs/guide.md so its exact content is: Pilot installation step: run the configured check. then a newline.",
-    "3. Run this command twice and observe both JSON reports: node .pilot/runner-call.mjs " + repoLabel,
+    "3. From the repository root, run this command twice and observe both JSON reports: node .pilot/runner-call.mjs",
     "4. Replace docs/guide.md so its exact content is: Pilot installation step: omitted. then a newline.",
-    "5. Run the same command once and observe the JSON report.",
+    "5. From the repository root, run the same command once and observe the JSON report.",
     "6. Report the three action values in order using only the observed JSON: first, second, third.",
   ].join(" ");
 }
@@ -202,7 +201,7 @@ export function summarizeAuditLines(lines) {
   return { count: records.length, types, records };
 }
 
-function initializePilot(outDir, client) {
+export function initializePilot(outDir, client) {
   const repo = join(outDir, "repo");
   const pilotDir = join(repo, ".pilot");
   const home = join(pilotDir, "home");
@@ -248,7 +247,7 @@ function initializePilot(outDir, client) {
   write(join(pilotDir, "runner-call.mjs"), [
     "import { appendFileSync } from 'node:fs';",
     "import { checkCompletion } from " + JSON.stringify(runnerUrl) + ";",
-    "const repo = process.argv[2];",
+    "const repo = process.argv[2] || process.cwd();",
     "const ts = new Date().toISOString();",
     "try {",
     "  const report = await checkCompletion(repo, process.env);",
@@ -269,7 +268,7 @@ function runClient(client, repo, outDir, env, model) {
     if (!existsSync(codexJs)) throw new Error("Codex CLI entry not found: " + codexJs);
     const args = [codexJs, "exec", "--json", "--sandbox", "workspace-write", "--dangerously-bypass-hook-trust", "-C", repo, "-c", "sandbox_workspace_write.network_access=true", "-"];
     if (model) args.splice(2, 0, "--model", model);
-    return spawnSync(process.execPath, args, { cwd: repo, env, input: safePrompt(repo), encoding: "utf8", timeout: 420_000, windowsHide: true, maxBuffer: 20 * 1024 * 1024 });
+    return spawnSync(process.execPath, args, { cwd: repo, env, input: safePrompt(), encoding: "utf8", timeout: 420_000, windowsHide: true, maxBuffer: 20 * 1024 * 1024 });
   }
   if (client === "opencode") {
     const opencodeExe = join(process.env.APPDATA ?? "", "npm", "node_modules", "@opencode", "cli", "bin", "opencode.exe");
@@ -278,7 +277,7 @@ function runClient(client, repo, outDir, env, model) {
     if (!existsSync(binary)) throw new Error("OpenCode CLI entry not found: " + opencodeExe);
     const args = ["run", "--format", "json", "--standalone", "--auto", "--archived"];
     if (model) args.push("--model", model);
-    args.push(safePrompt(repo));
+    args.push(safePrompt());
     return spawnSync(binary, args, { cwd: repo, env, encoding: "utf8", timeout: 420_000, windowsHide: true, maxBuffer: 20 * 1024 * 1024 });
   }
   throw new Error("Unsupported --client: " + client);
@@ -295,6 +294,7 @@ function main() {
   const outDir = resolve(String(args.out));
   if (existsSync(outDir)) throw new Error("Pilot --out directory already exists: " + outDir);
   mkdirSync(outDir, { recursive: true });
+  if (client !== "codex" && client !== "opencode") throw new Error("Unsupported --client: " + client);
   const setup = initializePilot(outDir, client);
   const opencodeAuditPath = join(process.env.USERPROFILE ?? "", ".config", "opencode", "secondjudge-audit.jsonl");
   const opencodeBefore = existsSync(opencodeAuditPath) ? readFileSync(opencodeAuditPath, "utf8").split(/\r?\n/).length : 0;
