@@ -17,6 +17,7 @@
  * "execute.after"). OpenCode 1.x called the legacy `server` function and the
  * hooks returned below. Both generations share the same core handlers here.
  */
+const { spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
@@ -373,6 +374,67 @@ function detectJudgeKind(tool, args, output) {
   return null;
 }
 
+function shadowOptedIn() {
+  const raw = String(process.env.SECONDJUDGE_COMPLETION_SHADOW ?? "").trim().toLowerCase();
+  return ["1", "true", "on", "yes"].includes(raw);
+}
+
+function shadowCliPath() {
+  const configured = String(process.env.SECONDJUDGE_COMPLETION_CLI ?? "").trim();
+  if (configured) return path.resolve(configured);
+  const home = os.homedir();
+  const candidates = [
+    path.resolve(__dirname, "..", "..", "dist", "index.js"),
+    path.join(home, "AppData", "Roaming", "npm", "node_modules", "secondjudge-mcp", "dist", "index.js"),
+    path.join(home, ".npm-global", "lib", "node_modules", "secondjudge-mcp", "dist", "index.js"),
+    path.join(home, ".local", "lib", "node_modules", "secondjudge-mcp", "dist", "index.js"),
+    path.join("/usr/local/lib/node_modules/secondjudge-mcp/dist/index.js"),
+  ];
+  for (const candidate of candidates) {
+    try { if (fs.existsSync(candidate)) return candidate; } catch {}
+  }
+  return null;
+}
+
+/**
+ * Detached, best-effort shadow evaluation of the advisory runner. It is
+ * explicitly opt-in, runs only after a strict gate result, never changes the
+ * gate outcome, and swallows all launch errors.
+ */
+function launchShadowEvaluation(input) {
+  try {
+    if (!shadowOptedIn() || !input || input.kind !== "gate") return false;
+    const cwd = input.cwd;
+    if (typeof cwd !== "string" || !cwd.trim()) return false;
+    const cli = shadowCliPath();
+    if (!cli) return false;
+    const child = spawn(process.execPath, [
+      cli,
+      "completion",
+      "shadow",
+      cwd,
+      "--audit",
+      AUDIT_FILE,
+      "--client",
+      "opencode",
+      "--session",
+      String(input.sessionID || "default"),
+      "--strict-accepted",
+      input.accepted === true ? "true" : "false",
+    ], {
+      cwd: fs.existsSync(cwd) ? cwd : undefined,
+      detached: true,
+      stdio: "ignore",
+      windowsHide: true,
+      env: process.env,
+    });
+    if (child && typeof child.unref === "function") child.unref();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function audit(record) {
   try {
     fs.mkdirSync(path.dirname(AUDIT_FILE), { recursive: true });
@@ -688,6 +750,9 @@ async function SecondJudgeGatePlugin(ctx) {
         } else if (judgeKind === "gate" || judgeKind === "verify") {
           const acceptance = judgeAcceptance(judgeKind, output);
           audit({ type: "judge_result", sessionID: sid, tool, kind: judgeKind, accepted: acceptance.accepted, reason: acceptance.reason, ...(acceptance.diagnostic ? { diagnostic: acceptance.diagnostic } : {}) });
+          if (judgeKind === "gate") {
+            launchShadowEvaluation({ cwd: workedCwd(args, sid), sessionID: sid, accepted: acceptance.accepted, kind: judgeKind });
+          }
           // Later verification is correlated separately and never counts as recovery by itself.
           const delivered = st.guard && guardHas("lastDeliveredWarning") ? TaskGuard.lastDeliveredWarning(st.guard) : null;
           if (delivered) {

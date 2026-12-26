@@ -1,6 +1,6 @@
 # Completion-gate evaluation handoff
 
-This handoff covers the offline v0.21.0 candidate policy. It is **not active** in MCP tools, Codex hooks, OpenCode hooks or Backlog enforcement. The existing strict gate remains the live default and the only authority for receipts and completion.
+This handoff covers the v0.21.0 candidate policy. It is **not active for enforcement** in MCP tools, Codex hooks, OpenCode hooks or Backlog. The existing strict gate remains the live default and the only authority for receipts and completion. An owner can opt into bounded runtime shadow evaluation alongside that gate; candidate shadow results are advisory only. See [COMPLETION-SHADOW-EVALUATION.md](COMPLETION-SHADOW-EVALUATION.md).
 
 ## Replay steps
 
@@ -43,8 +43,8 @@ Calibration and held-out reports are separate and both meet the proposed synthet
 
 - **No independent field labels.** The public fixture is synthetic; a private, sanitized historical set with labels recorded before scores are revealed and disagreement resolution is still required before making field-accuracy claims.
 - **Opt-in runner with optional model review.** `secondjudge-mcp completion check` runs owner-configured checks itself, binds results to the exact revision and persists the dedup/retry ledger. An owner policy may opt into focused model review for moderate risk and semantic criteria through the configured decision-model transport; defaults keep model calls off and it never issues receipts. See [COMPLETION-RUNNER.md](COMPLETION-RUNNER.md).
-- **No plugin activation or real-client audit yet.** Model review and the runner stay CLI-only until local Codex/OpenCode sessions are tested and their logs reviewed.
-- **No automatic activation.** `evaluateCandidate` and `completion check` are opt-in advisory paths; there is no MCP argument, hook activation path, or automatic policy switch. Strict gate remains the completion authority.
+- **Candidate enforcement stays off.** Model review and the runner remain advisory. Opt-in runtime shadow evaluation is available after strict gate results in Codex and OpenCode, writes sanitized comparisons to the existing private audit logs, and never waits for or changes a gate decision. It is not a field-accuracy validation.
+- **No automatic activation.** `evaluateCandidate`, `completion check` and the detached shadow worker are opt-in advisory paths; there is no MCP argument or automatic candidate enforcement switch. Strict gate remains the completion authority.
 - **High and critical work remains held by design.** Approval requires strict review plus human authorization bound to the exact reviewed diff and task-completion scope. Completion never grants deploy or privileged permission.
 - **Offline client checks only.** Codex and OpenCode parity tests exercise the real local parsers and hooks, not live sessions or the Codex signed Enhanced Verification path.
 - **Fixture rule defaults.** Risk path rules are conservative built-in defaults; project-specific trusted rule loading is not implemented.
@@ -60,6 +60,10 @@ Calibration and held-out reports are separate and both meet the proposed synthet
 
 A historical approval never authorizes closing a different revision. The report is advisory and does not issue receipts.
 
+## Runtime shadow evaluation window
+
+An owner can enable shadow evaluation with `SECONDJUDGE_COMPLETION_SHADOW=1` for repositories that have a private completion policy. Review the combined results and human feedback for both clients after **five days or 30-50 evaluated tasks, whichever comes first**, then choose to adopt, refine a specific cause, keep advisory, or pause. Use `secondjudge-mcp completion shadow-report` and `completion shadow-feedback`; setup, verdicts and stopping criteria are documented in [COMPLETION-SHADOW-EVALUATION.md](COMPLETION-SHADOW-EVALUATION.md). This window is a practical review trigger, not a statistically validated sample size.
+
 ## Opt-in rollout prerequisites
 
 Do not enable the candidate policy by default. Before any opt-in rollout, the project owner and reviewing agent should require:
@@ -73,7 +77,7 @@ Do not enable the candidate policy by default. Before any opt-in rollout, the pr
 
 ## Rollback
 
-The candidate is not wired into any live policy, so there is nothing to turn off today. To withdraw this research branch, do not merge it, or revert its task commits on the integration branch. After any future opt-in implementation, rollback must restore the strict gate as the sole authority, stop candidate shadow writes, retain existing signed receipts and audit logs, and never convert prior candidate approvals into strict approvals.
+The candidate is not wired into any enforcement path. To stop runtime shadow evaluation, unset `SECONDJUDGE_COMPLETION_SHADOW` or set it to `0`; existing rows in the private audit logs remain readable. To withdraw the research branch, revert its task commits on the integration branch. Rollback must keep the strict gate as the sole authority, stop candidate shadow writes, retain existing signed receipts and audit logs, and never convert prior candidate approvals into strict approvals.
 
 ## Implementation commits for review
 

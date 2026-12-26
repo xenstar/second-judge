@@ -53,6 +53,9 @@ Usage:
   secondjudge-mcp evidence init|run|verify <directory> <task>   Opt-in Enhanced Verification
   secondjudge-mcp completion init <repo> <policy.json> [--force]   Stage a private candidate completion policy
   secondjudge-mcp completion check <repo>   Run trusted checks and return advisory completion guidance
+  secondjudge-mcp completion shadow <repo> --audit <audit.jsonl> [options]   Opt-in shadow evaluation beside strict gate
+  secondjudge-mcp completion shadow-report --audit <audit.jsonl> [--out <file>]   Summarize shadow results and feedback
+  secondjudge-mcp completion shadow-feedback --audit <audit.jsonl> --id <id> --verdict <v>   Record human outcome feedback
   secondjudge-mcp evidence clean <private-root> [--older-than 7d] [--dry-run]   Remove expired private state for Done tasks from the reviewed repo root
   secondjudge-mcp trajectory-eval --input <runs.jsonl> [options]
                                   Offline guard report; see trajectory-eval --help

@@ -911,12 +911,19 @@ function usage(): string {
   return [
     "Usage: secondjudge-mcp completion init <repo> <policy.json> [--force]",
     "       secondjudge-mcp completion check <repo>",
+    "       secondjudge-mcp completion shadow <repo> --audit <audit.jsonl> [--client <name>] [--session <id>] [--strict-accepted true|false]",
+    "       secondjudge-mcp completion shadow-report --audit <audit.jsonl> [--out <report.json>]",
+    "       secondjudge-mcp completion shadow-feedback --audit <audit.jsonl> --id <shadow-id> --verdict <verdict> [--note <text>]",
   ].join("\n");
 }
 
 export async function runCompletionCli(args: string[]): Promise<number> {
   const [command, repo, policyPath, ...rest] = args;
   try {
+    if (command === "shadow" || command === "shadow-report" || command === "shadow-feedback") {
+      const { runCompletionShadowCli } = await import("./completion-shadow.js");
+      return await runCompletionShadowCli(args);
+    }
     if (command === "init") {
       if (!repo || !policyPath) { console.error(usage()); return 2; }
       const result = initCompletionPolicy({ repo, policyPath, force: rest.includes("--force") || args.includes("--force") });

@@ -90,9 +90,13 @@ The model receives the request, requirements, changed-file list, check metadata 
 - After three substantive unresolved evaluations, the runner returns a concrete blocker with outstanding codes and a next action; identical resubmissions reuse that blocker.
 - If the model cannot be reached or the provider call fails, the runner returns `review` with `model_review_unavailable` and does **not** spend a retry attempt or write a ledger entry; restore provider access and rerun.
 
+## Shadow evaluation
+
+An owner can run the runner alongside the live strict gate without changing enforcement. Opt in with `SECONDJUDGE_COMPLETION_SHADOW=1`, then read and annotate the private audit log. See [COMPLETION-SHADOW-EVALUATION.md](COMPLETION-SHADOW-EVALUATION.md).
+
 ## What it does not do
 
-- It does **not** issue strict receipts, edit Backlog tasks, or activate candidate enforcement in MCP tools or Codex/OpenCode plugins.
+- It does **not** issue strict receipts, edit Backlog tasks, or activate candidate enforcement in MCP tools or Codex/OpenCode plugins. Shadow mode observes gate results asynchronously and never changes them.
 - It does **not** use a model to verify deterministic checks; those remain executed by the runner.
 - Model review and semantic criteria are advisory judgments and may be wrong. Independent review and real audit logs are still required before any rollout.
 - High and critical risk still require strict review plus human authorization bound to the exact diff; task completion never authorizes deployment or privileged operations.
