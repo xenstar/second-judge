@@ -42,8 +42,8 @@ Calibration and held-out reports are separate and both meet the proposed synthet
 ## Unresolved cases and limitations
 
 - **No independent field labels.** The public fixture is synthetic; a private, sanitized historical set with labels recorded before scores are revealed and disagreement resolution is still required before making field-accuracy claims.
-- **Opt-in deterministic runner only.** `secondjudge-mcp completion check` now runs owner-configured checks itself, binds results to the exact revision and persists the dedup/retry ledger. It does not perform focused model review or issue receipts; see [COMPLETION-RUNNER.md](COMPLETION-RUNNER.md).
-- **No live criterion model wiring.** `evaluateCriteria` adjudicates structured criterion results; prompt/tool wiring for generating semantic criterion verdicts is not connected to MCP tools.
+- **Opt-in runner with optional model review.** `secondjudge-mcp completion check` runs owner-configured checks itself, binds results to the exact revision and persists the dedup/retry ledger. An owner policy may opt into focused model review for moderate risk and semantic criteria through the configured decision-model transport; defaults keep model calls off and it never issues receipts. See [COMPLETION-RUNNER.md](COMPLETION-RUNNER.md).
+- **No plugin activation or real-client audit yet.** Model review and the runner stay CLI-only until local Codex/OpenCode sessions are tested and their logs reviewed.
 - **No automatic activation.** `evaluateCandidate` and `completion check` are opt-in advisory paths; there is no MCP argument, hook activation path, or automatic policy switch. Strict gate remains the completion authority.
 - **High and critical work remains held by design.** Approval requires strict review plus human authorization bound to the exact reviewed diff and task-completion scope. Completion never grants deploy or privileged permission.
 - **Offline client checks only.** Codex and OpenCode parity tests exercise the real local parsers and hooks, not live sessions or the Codex signed Enhanced Verification path.

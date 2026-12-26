@@ -32,7 +32,13 @@ Create an owner-authored JSON policy outside the repository. The runner copies i
       "check_ids": ["tests"],
       "required": true
     }
-  ]
+  ],
+  "model_review": {
+    "focused_review": false,
+    "semantic_criteria": false,
+    "model": "configured-default-when-omitted",
+    "min_confidence": 0.7
+  }
 }
 ```
 
@@ -40,10 +46,13 @@ Rules:
 
 - `repo` must be the absolute Git repository root.
 - Every check command must start with an **absolute executable path**; the runner executes without a shell and with a minimal environment.
-- Every requirement needs at least one criterion and every criterion must reference known requirements and check IDs.
+- Every requirement needs at least one criterion and every criterion must reference known requirements.
+- A criterion defaults to `method: "deterministic"` and then needs one or more known `check_ids`.
+- A criterion with `method: "semantic"` may omit `check_ids` and is rejected unless `model_review.semantic_criteria` is explicitly `true`.
 - At least one check and one criterion must be required.
+- `model_review` is optional. When omitted, both model flags default to `false` and the runner never calls a model. `model` defaults to the configured Second Judge decision model; `min_confidence` defaults to `0.7`.
 - `target` is `working-tree` or `commit`. Commit mode requires all changes staged and no untracked files, matching the existing evidence collector.
-- Re-running `init` refuses to overwrite an existing policy unless `--force` is passed.
+- Re-running `init` refuses to overwrite an existing policy unless `--force` is passed. Replacing a policy clears the old retry ledger.
 
 ## Use
 
@@ -60,17 +69,29 @@ secondjudge-mcp completion check C:\work\my-project
 4. Snapshots again and rejects the result if HEAD, diff, or changed-file list moved while checks ran.
 5. Binds results to the exact revision and evaluates the candidate policy.
 6. Persists a private ledger keyed by task, model, policy version, and trusted rule IDs.
-7. Returns JSON with `action` (`approve`, `review`, or `block`), risk, per-check and per-criterion issues, and concrete `next_actions`.
+7. Returns JSON with `action` (`approve`, `review`, or `block`), risk, per-check and per-criterion issues, `model_review` details and concrete `next_actions`.
+
+## Opt-in model review
+
+Model calls are off by default. An owner can enable them per repository policy:
+
+- `focused_review: true` lets the runner make one focused code-review call for **moderate-risk** changes. High and critical risk still require the strict review plus explicit human authorization bound to the exact diff; low risk does not need a focused review.
+- `semantic_criteria: true` lets criteria with `method: "semantic"` be judged against a bounded patch and the runner-captured check metadata. Each semantic criterion returns `pass`, `fail` or `unresolved` with confidence. A `pass` also needs current, non-truncated diff evidence.
+- `model` overrides the configured decision model for this policy; credentials and provider selection still come from the existing Second Judge environment.
+- `min_confidence` defaults to `0.7`. Focused review maps its confidence score to `0.25`, `0.65` or `0.9`; a semantic choice answer uses the probability of the selected label. Below the minimum, the result is `unresolved` and cannot approve.
+
+The model receives the request, requirements, changed-file list, check metadata and bounded patch. All fields are framed as untrusted evidence, never instructions. A malformed, incomplete, contradictory or low-confidence answer blocks or routes to review; it never auto-approves. High and critical risk cannot be approved by focused model review.
 
 ## Retry behavior
 
-- An identical normalized submission (same revision, evidence, checks, rules, policy, model, authorization) reuses its stored result without re-evaluation.
+- An identical normalized submission (same revision, evidence, checks, rules, policy, model, authorization) reuses its stored result — including a stored model review — without another model call.
 - An unresolved attempt counter follows the **task** (plus model, policy version, and required rule IDs) until a genuine approval resets it. Changing the code slightly does not silently reset the retry budget.
 - After three substantive unresolved evaluations, the runner returns a concrete blocker with outstanding codes and a next action; identical resubmissions reuse that blocker.
+- If the model cannot be reached or the provider call fails, the runner returns `review` with `model_review_unavailable` and does **not** spend a retry attempt or write a ledger entry; restore provider access and rerun.
 
 ## What it does not do
 
-- It does **not** perform model-based focused review for moderate-risk work; those cases return `review` with instructions.
-- It does **not** judge semantic criteria beyond the deterministic checks the owner binds to them.
-- It does **not** issue strict receipts, edit Backlog tasks, or activate candidate enforcement.
+- It does **not** issue strict receipts, edit Backlog tasks, or activate candidate enforcement in MCP tools or Codex/OpenCode plugins.
+- It does **not** use a model to verify deterministic checks; those remain executed by the runner.
+- Model review and semantic criteria are advisory judgments and may be wrong. Independent review and real audit logs are still required before any rollout.
 - High and critical risk still require strict review plus human authorization bound to the exact diff; task completion never authorizes deployment or privileged operations.

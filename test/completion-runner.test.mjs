@@ -16,7 +16,7 @@ function git(repo, ...args) {
   return result.stdout.trim();
 }
 
-function withRepo(fn) {
+async function withRepo(fn) {
   const dir = mkdtempSync(join(tmpdir(), "sj-completion-runner-"));
   const repo = join(dir, "repo");
   const home = join(dir, "home");
@@ -53,7 +53,7 @@ function withRepo(fn) {
     criteria: [{ id: "c1", requirement_id: "r1", text: "Configured check passes.", check_ids: ["tests"], required: true }],
   };
   try {
-    return fn({ dir, repo, home, env, base, policyPath, policy });
+    return await fn({ dir, repo, home, env, base, policyPath, policy });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -64,8 +64,8 @@ function init(repo, policyPath, policy, force = false, env = process.env) {
   return initCompletionPolicy({ repo, policyPath, force, env });
 }
 
-test("private policy init validates ownership, stores outside the repo, and refuses overwrite without force", () => {
-  withRepo(({ repo, env, policyPath, policy, home }) => {
+test("private policy init validates ownership, stores outside the repo, and refuses overwrite without force", async () => {
+  await withRepo(async ({ repo, env, policyPath, policy, home }) => {
     const first = init(repo, policyPath, policy, false, env);
     assert.ok(first.policyPath.startsWith(home));
     assert.equal(existsSync(first.policyPath), true);
@@ -87,11 +87,11 @@ test("private policy init validates ownership, stores outside the repo, and refu
   });
 });
 
-test("low-risk complete work is approved with trusted revision binding and explicit strict-gate next step", () => {
-  withRepo(({ repo, env, policyPath, policy }) => {
+test("low-risk complete work is approved with trusted revision binding and explicit strict-gate next step", async () => {
+  await withRepo(async ({ repo, env, policyPath, policy }) => {
     init(repo, policyPath, policy, false, env);
     writeFileSync(join(repo, "docs", "guide.md"), "Updated complete guide\n");
-    const report = checkCompletion(repo, env);
+    const report = await checkCompletion(repo, env);
     assert.equal(report.tool, "secondjudge_completion");
     assert.equal(report.mode, "candidate-runner");
     assert.equal(report.policy, "candidate");
@@ -107,53 +107,53 @@ test("low-risk complete work is approved with trusted revision binding and expli
     assert.equal(report.limitations.length >= 3, true);
     const ledgerPath = join(completionStateDir(repo, env), "ledger.json");
     assert.equal(existsSync(ledgerPath), true);
-    const reused = checkCompletion(repo, env);
+    const reused = await checkCompletion(repo, env);
     assert.equal(reused.action, "approve");
     assert.equal(reused.ledger.reused, true);
     assert.equal(reused.ledger.attempts, 0);
   });
 });
 
-test("failed checks block with exact correction and cap three substantive attempts on the same revision", () => {
-  withRepo(({ repo, env, policyPath, policy }) => {
+test("failed checks block with exact correction and cap three substantive attempts on the same revision", async () => {
+  await withRepo(async ({ repo, env, policyPath, policy }) => {
     init(repo, policyPath, policy, false, env);
     writeFileSync(join(repo, "docs", "guide.md"), "FAIL broken change\n");
-    const first = checkCompletion(repo, env);
+    const first = await checkCompletion(repo, env);
     assert.equal(first.action, "block");
     assert.equal(first.summary.required_checks_passed, 0);
     assert.match(first.next_actions.join(" "), /Fix required check 'tests'/);
     assert.match(first.next_actions.join(" "), /exits 0/);
     assert.equal(first.ledger.attempts, 1);
-    const reused = checkCompletion(repo, env);
+    const reused = await checkCompletion(repo, env);
     assert.equal(reused.ledger.reused, true);
     assert.equal(reused.ledger.attempts, 1);
     writeFileSync(join(repo, "docs", "guide.md"), "FAIL broken change v2\n");
-    const second = checkCompletion(repo, env);
+    const second = await checkCompletion(repo, env);
     assert.equal(second.ledger.reused, false);
     assert.equal(second.ledger.attempts, 2);
     writeFileSync(join(repo, "docs", "guide.md"), "FAIL broken change v3\n");
-    const third = checkCompletion(repo, env);
+    const third = await checkCompletion(repo, env);
     assert.equal(third.ledger.attempts, 3);
     assert.equal(third.ledger.exhausted, true);
     assert.equal(third.ledger.blocker.code, "evaluation_limit_reached");
     assert.match(third.next_actions.join(" "), /changed diff with new evidence/i);
-    const fourth = checkCompletion(repo, env);
+    const fourth = await checkCompletion(repo, env);
     assert.equal(fourth.ledger.reused, true);
     assert.equal(fourth.ledger.attempts, 3);
   });
 });
 
-test("moderate code requires focused review and sensitive auth paths require human authorization", () => {
-  withRepo(({ repo, env, policyPath, policy }) => {
+test("moderate code requires focused review and sensitive auth paths require human authorization", async () => {
+  await withRepo(async ({ repo, env, policyPath, policy }) => {
     init(repo, policyPath, policy, false, env);
     writeFileSync(join(repo, "src", "feature.js"), "export const value = 2;\n");
-    const moderate = checkCompletion(repo, env);
+    const moderate = await checkCompletion(repo, env);
     assert.equal(moderate.risk, "moderate");
     assert.equal(moderate.action, "review");
     assert.equal(moderate.privileged_authorization_required, false);
     assert.match(moderate.next_actions.join(" "), /focused code review/i);
     writeFileSync(join(repo, "src", "auth", "session.js"), "export const session = false;\n");
-    const high = checkCompletion(repo, env);
+    const high = await checkCompletion(repo, env);
     assert.equal(high.risk, "high");
     assert.equal(high.action, "review");
     assert.equal(high.privileged_authorization_required, true);
@@ -162,11 +162,11 @@ test("moderate code requires focused review and sensitive auth paths require hum
   });
 });
 
-test("a checkout changed by a check is rejected as stale instead of being approved", () => {
-  withRepo(({ repo, env, policyPath, policy }) => {
+test("a checkout changed by a check is rejected as stale instead of being approved", async () => {
+  await withRepo(async ({ repo, env, policyPath, policy }) => {
     init(repo, policyPath, policy, false, env);
     writeFileSync(join(repo, "check.mjs"), readFileSync(join(repo, "check.mjs"), "utf8").replace("const mode = process.argv[2] ?? 'docs';", "const mode = 'unstable';"));
-    const report = checkCompletion(repo, env);
+    const report = await checkCompletion(repo, env);
     assert.equal(report.action, "block");
     assert.ok(report.reasons.some((reason) => /changed while configured checks were running/i.test(reason)));
     assert.equal(report.blocking_findings[0].code, "repository_changed_during_checks");
@@ -174,19 +174,19 @@ test("a checkout changed by a check is rejected as stale instead of being approv
   });
 });
 
-test("missing configured executable fails closed with an exit-status correction, not an approval", () => {
-  withRepo(({ dir, repo, env, policyPath, policy }) => {
+test("missing configured executable fails closed with an exit-status correction, not an approval", async () => {
+  await withRepo(async ({ dir, repo, env, policyPath, policy }) => {
     init(repo, policyPath, { ...policy, checks: [{ ...policy.checks[0], command: [join(dir, "does-not-exist.exe")] }] }, false, env);
     writeFileSync(join(repo, "docs", "guide.md"), "Updated\n");
-    const report = checkCompletion(repo, env);
+    const report = await checkCompletion(repo, env);
     assert.equal(report.action, "block");
     assert.ok(report.checks.issues.some((issue) => issue.code === "missing_exit_status"));
     assert.match(report.next_actions.join(" "), /exit status/i);
   });
 });
 
-test("CLI init and check return JSON and exit nonzero for missing scope", () => {
-  withRepo(({ repo, env, policyPath, policy }) => {
+test("CLI init and check return JSON and exit nonzero for missing scope", async () => {
+  await withRepo(async ({ repo, env, policyPath, policy }) => {
     writeFileSync(policyPath, JSON.stringify(policy));
     const initialized = spawnSync(process.execPath, [cli, "completion", "init", repo, policyPath], { cwd: root, env, encoding: "utf8" });
     assert.equal(initialized.status, 0, initialized.stderr);
@@ -200,5 +200,232 @@ test("CLI init and check return JSON and exit nonzero for missing scope", () => 
     const missing = spawnSync(process.execPath, [cli, "completion", "check"], { cwd: root, env, encoding: "utf8" });
     assert.notEqual(missing.status, 0);
     assert.match(missing.stderr, /Usage:/);
+  });
+});
+
+function passChoice(choice, confidence = 0.9, keys = ["pass", "fail", "unresolved"]) {
+  const rest = (1 - confidence) / (keys.length - 1);
+  return {
+    choice,
+    confidence,
+    probabilities: Object.fromEntries(keys.map((key) => [key, key === choice ? confidence : rest])),
+  };
+}
+
+test("policy rejects semantic criteria without explicit opt-in and keeps model review off by default", async () => {
+  await withRepo(async ({ repo, env, policyPath, policy }) => {
+    const semanticWithoutOptIn = {
+      ...policy,
+      criteria: [{ id: "c1", requirement_id: "r1", text: "The guide explains the change.", method: "semantic", required: true }],
+    };
+    writeFileSync(policyPath, JSON.stringify(semanticWithoutOptIn));
+    assert.throws(() => initCompletionPolicy({ repo, policyPath, env }), /semantic_criteria=true/i);
+    init(repo, policyPath, policy, false, env);
+    writeFileSync(join(repo, "docs", "guide.md"), "Updated default deterministic guide\n");
+    const report = await checkCompletion(repo, env, {
+      reviewer: { async ask() { throw new Error("model must not be called when model_review is absent"); } },
+    });
+    assert.equal(report.action, "approve");
+    assert.equal(report.model_review.enabled, false);
+    assert.equal(report.model_review.performed, false);
+    assert.equal(report.model_review.model, null);
+    assert.equal(report.model_review.focused_review.status, "not_run");
+    assert.match(report.limitations.join(" "), /Model review is disabled by this owner policy/i);
+  });
+});
+
+test("opt-in focused review approves moderate code, reuses cached review, and blocks malformed or real findings", async () => {
+  await withRepo(async ({ repo, env, policyPath, policy }) => {
+    const focusedPolicy = { ...policy, model_review: { focused_review: true, semantic_criteria: false, model: "test/focused", min_confidence: 0.7 } };
+    init(repo, policyPath, focusedPolicy, false, env);
+    writeFileSync(join(repo, "src", "feature.js"), "export const value = 2;\n");
+    const responses = [
+      { focused_correctness: { score: 2 }, focused_spec_match: { score: 2 }, focused_test_gap: { score: 0 }, focused_confidence: { score: 2 } },
+      {}, // malformed on a later revision
+      { focused_correctness: { score: 0 }, focused_spec_match: { score: 0 }, focused_test_gap: { score: 2 }, focused_confidence: { score: 2 } },
+    ];
+    let calls = 0;
+    const seen = [];
+    const reviewer = {
+      async ask(state, questions, model) {
+        calls += 1;
+        seen.push({ state, questions, model });
+        return { answers: responses.shift() ?? {}, model };
+      },
+    };
+    const passed = await checkCompletion(repo, env, { reviewer });
+    assert.equal(passed.action, "approve");
+    assert.equal(passed.risk, "moderate");
+    assert.equal(passed.model_review.enabled, true);
+    assert.equal(passed.model_review.performed, true);
+    assert.equal(passed.model_review.cached, false);
+    assert.equal(passed.model_review.model, "test/focused");
+    assert.equal(passed.model_review.focused_review.status, "pass");
+    assert.equal(passed.model_review.focused_review.confidence, 0.9);
+    assert.equal(passed.model_review.focused_review.scores.spec_match, 2);
+    assert.equal(calls, 1);
+    assert.equal(seen[0].model, "test/focused");
+    assert.ok(seen[0].questions.focused_correctness);
+    assert.ok(seen[0].questions.focused_confidence);
+    assert.match(seen[0].state.patch, /value = 2/);
+    assert.match(passed.limitations.join(" "), /Model review is opt-in and advisory/i);
+
+    const cached = await checkCompletion(repo, env, { reviewer });
+    assert.equal(cached.action, "approve");
+    assert.equal(cached.ledger.reused, true);
+    assert.equal(cached.model_review.cached, true);
+    assert.equal(cached.model_review.performed, false);
+    assert.equal(calls, 1, "cached revision must not call the model again");
+
+    writeFileSync(join(repo, "src", "feature.js"), "export const value = 3;\n");
+    const malformed = await checkCompletion(repo, env, { reviewer });
+    assert.equal(malformed.action, "block");
+    assert.equal(malformed.model_review.focused_review.status, "invalid");
+    assert.ok(malformed.reasons.some((reason) => /malformed/i.test(reason)));
+    assert.match(malformed.next_actions.join(" "), /malformed or incomplete/i);
+    assert.equal(calls, 2);
+
+    writeFileSync(join(repo, "src", "feature.js"), "export const value = 4;\n");
+    const failed = await checkCompletion(repo, env, { reviewer });
+    assert.equal(failed.action, "block");
+    assert.equal(failed.model_review.focused_review.status, "changes_requested");
+    assert.ok(failed.reasons.some((reason) => /focused review requested changes/i.test(reason)));
+    const actions = failed.next_actions.join(" ");
+    assert.match(actions, /functionally incorrect/i);
+    assert.match(actions, /does not accomplish the requested task/i);
+    assert.match(actions, /risky path/i);
+    assert.equal(calls, 3);
+  });
+});
+
+test("high-risk changes still require strict review and human authorization even when focused review is enabled", async () => {
+  await withRepo(async ({ repo, env, policyPath, policy }) => {
+    const focusedPolicy = { ...policy, model_review: { focused_review: true, semantic_criteria: false, model: "test/focused" } };
+    init(repo, policyPath, focusedPolicy, false, env);
+    writeFileSync(join(repo, "src", "auth", "session.js"), "export const session = false;\n");
+    const report = await checkCompletion(repo, env, {
+      reviewer: { async ask() { throw new Error("focused review must not be used for high risk"); } },
+    });
+    assert.equal(report.risk, "high");
+    assert.equal(report.action, "review");
+    assert.equal(report.model_review.performed, false);
+    assert.match(report.next_actions.join(" "), /strict review/i);
+    assert.match(report.next_actions.join(" "), /explicit human authorization/i);
+  });
+});
+
+test("semantic criteria use bounded diff evidence and pass, fail, unresolved or malformed answers cannot approve", async () => {
+  await withRepo(async ({ repo, env, policyPath, policy }) => {
+    const semanticPolicy = {
+      ...policy,
+      criteria: [
+        { id: "c1", requirement_id: "r1", text: "Configured check passes.", check_ids: ["tests"], required: true },
+        { id: "c2", requirement_id: "r1", text: "The guide explains the new installation step.", method: "semantic", required: true },
+      ],
+      model_review: { focused_review: false, semantic_criteria: true, model: "test/semantic", min_confidence: 0.7 },
+    };
+    init(repo, policyPath, semanticPolicy, false, env);
+    const responses = [
+      { criterion_c2: passChoice("pass", 0.9) },
+      { criterion_c2: passChoice("fail", 0.9) },
+      { criterion_c2: passChoice("unresolved", 0.9) },
+      { criterion_c2: passChoice("pass", 0.55) },
+      { criterion_c2: { choice: "pass" } },
+    ];
+    const seen = [];
+    const reviewer = {
+      async ask(state, questions) {
+        seen.push({ state, questions });
+        return { answers: responses.shift() ?? {} };
+      },
+    };
+
+    writeFileSync(join(repo, "docs", "guide.md"), "Install using the documented command.\n");
+    const passed = await checkCompletion(repo, env, { reviewer });
+    assert.equal(passed.action, "approve");
+    assert.equal(passed.model_review.performed, true);
+    assert.equal(passed.model_review.semantic_criteria[0].verdict, "pass");
+    assert.equal(passed.model_review.semantic_criteria[0].confidence, 0.9);
+    assert.equal(passed.criteria.results.find((item) => item.id === "c2").status, "pass");
+    assert.ok(seen[0].questions.criterion_c2);
+    assert.match(seen[0].state.patch, /docs\/guide\.md/);
+    assert.equal(seen[0].state.patch_truncated, false);
+
+    init(repo, policyPath, semanticPolicy, true, env);
+    writeFileSync(join(repo, "docs", "guide.md"), "A guide without the install step.\n");
+    const failed = await checkCompletion(repo, env, { reviewer });
+    assert.equal(failed.action, "block");
+    assert.equal(failed.model_review.semantic_criteria[0].verdict, "fail");
+    assert.equal(failed.criteria.results.find((item) => item.id === "c2").status, "fail");
+    assert.match(failed.next_actions.join(" "), /acceptance criterion 'c2'/i);
+    assert.ok(failed.criteria.issues.some((issue) => issue.criterionId === "c2" && issue.code === "criterion_failed"));
+
+    init(repo, policyPath, semanticPolicy, true, env);
+    writeFileSync(join(repo, "docs", "guide.md"), "Maybe install it somehow.\n");
+    const unresolved = await checkCompletion(repo, env, { reviewer });
+    assert.equal(unresolved.action, "block");
+    assert.equal(unresolved.model_review.semantic_criteria[0].verdict, "unresolved");
+    assert.equal(unresolved.criteria.results.find((item) => item.id === "c2").status, "unknown");
+    assert.ok(unresolved.criteria.issues.some((issue) => issue.criterionId === "c2" && issue.code === "criterion_unverified"));
+    assert.match(unresolved.next_actions.join(" "), /Resolve semantic criterion 'c2'/i);
+
+    init(repo, policyPath, semanticPolicy, true, env);
+    writeFileSync(join(repo, "docs", "guide.md"), "Install with low-confidence wording.\n");
+    const lowConfidence = await checkCompletion(repo, env, { reviewer });
+    assert.equal(lowConfidence.action, "block");
+    assert.equal(lowConfidence.model_review.semantic_criteria[0].verdict, "unresolved");
+    assert.match(lowConfidence.model_review.semantic_criteria[0].reason, /below the required minimum 0.7/i);
+
+    init(repo, policyPath, semanticPolicy, true, env);
+    writeFileSync(join(repo, "docs", "guide.md"), "Install with malformed review answer.\n");
+    const malformed = await checkCompletion(repo, env, { reviewer });
+    assert.equal(malformed.action, "block");
+    assert.equal(malformed.model_review.semantic_criteria[0].verdict, "invalid");
+    assert.ok(malformed.criteria.issues.some((issue) => issue.criterionId === "c2" && issue.code === "invalid_criterion_response"));
+    assert.match(malformed.next_actions.join(" "), /malformed or incomplete/i);
+    assert.equal(seen.length, 5);
+  });
+});
+
+test("transient model unavailability fails closed, does not spend a retry attempt, and later work is cached by revision", async () => {
+  await withRepo(async ({ repo, env, policyPath, policy }) => {
+    const focusedPolicy = { ...policy, model_review: { focused_review: true, semantic_criteria: false, model: "test/unavailable" } };
+    init(repo, policyPath, focusedPolicy, false, env);
+    writeFileSync(join(repo, "src", "feature.js"), "export const value = 9;\n");
+    let calls = 0;
+    let available = false;
+    const reviewer = {
+      async ask() {
+        calls += 1;
+        if (!available) throw new Error("offline network failure sk-test-should-not-leak-12345678");
+        return { answers: { focused_correctness: { score: 0 }, focused_spec_match: { score: 2 }, focused_test_gap: { score: 0 }, focused_confidence: { score: 2 } } };
+      },
+    };
+    const unavailable = await checkCompletion(repo, env, { reviewer });
+    assert.equal(unavailable.action, "review");
+    assert.deepEqual(unavailable.reasons, ["model_review_unavailable"]);
+    assert.equal(unavailable.model_review.performed, false);
+    assert.match(unavailable.model_review.unavailable_reason, /offline network failure/i);
+    assert.doesNotMatch(unavailable.model_review.unavailable_reason, /sk-test-should-not-leak/);
+    assert.equal(unavailable.ledger.attempts, 0);
+    assert.equal(unavailable.ledger.exhausted, false);
+    assert.match(unavailable.next_actions.join(" "), /not counted against the retry limit/i);
+    assert.equal(existsSync(join(completionStateDir(repo, env), "ledger.json")), false, "an unavailable model must not consume or create a ledger entry");
+    assert.equal(calls, 1);
+
+    available = true;
+    const blocked = await checkCompletion(repo, env, { reviewer });
+    assert.equal(blocked.action, "block");
+    assert.equal(blocked.model_review.performed, true);
+    assert.equal(blocked.model_review.focused_review.status, "changes_requested");
+    assert.equal(blocked.ledger.reused, false);
+    assert.equal(blocked.ledger.attempts, 1);
+    assert.equal(calls, 2);
+
+    const reused = await checkCompletion(repo, env, { reviewer });
+    assert.equal(reused.action, "block");
+    assert.equal(reused.ledger.reused, true);
+    assert.equal(reused.ledger.attempts, 1);
+    assert.equal(calls, 2, "identical revision reuses the stored model-backed result");
   });
 });

@@ -5,12 +5,12 @@ status: In Progress
 assignee:
   - '@assistant'
 created_date: '2026-12-26T06:55:18Z'
-updated_date: '2026-12-26T06:56:10Z'
+updated_date: '2026-12-26T07:11:32Z'
 field_updated_at:
   status: '2026-12-26T06:56:10.161Z'
   assignee: '2026-12-26T06:56:10.161Z'
   labels: '2026-12-26T06:56:10.161Z'
-  content: '2026-12-26T06:56:10.162Z'
+  content: '2026-12-26T07:11:32.080Z'
 labels: []
 milestone: m-10 - v0.21.0---trusted-completion-runner
 dependencies: []
@@ -21,6 +21,8 @@ workflow_history:
   - at: '2026-12-26T06:56:10Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T07:08:58Z'
+    checked: {ac: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -31,9 +33,17 @@ Allow the trusted completion runner to make an opt-in focused code-review call a
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Policy can opt into focused model review and semantic criteria; validation rejects semantic criteria unless enabled and defaults keep model calls off.
-- [ ] #2 Moderate-risk changes with focused review enabled are reviewed through the existing configured decision-model transport; high/critical risk still requires strict review plus human authorization.
-- [ ] #3 Semantic criteria receive bounded diff and checked evidence, produce validated pass/fail/unresolved results with confidence, and never turn malformed or low-confidence answers into approval.
-- [ ] #4 Identical revision and evidence reuse the stored model review without another model call; transient model unavailability fails closed with a retry action and does not consume the three-attempt budget.
-- [ ] #5 Tests cover focused pass/block, semantic pass/fail/unresolved, malformed and unavailable responses, cache reuse, and report output; build and typecheck pass.
+- [x] #1 Policy can opt into focused model review and semantic criteria; validation rejects semantic criteria unless enabled and defaults keep model calls off.
+- [x] #2 Moderate-risk changes with focused review enabled are reviewed through the existing configured decision-model transport; high/critical risk still requires strict review plus human authorization.
+- [x] #3 Semantic criteria receive bounded diff and checked evidence, produce validated pass/fail/unresolved results with confidence, and never turn malformed or low-confidence answers into approval.
+- [x] #4 Identical revision and evidence reuse the stored model review without another model call; transient model unavailability fails closed with a retry action and does not consume the three-attempt budget.
+- [x] #5 Tests cover focused pass/block, semantic pass/fail/unresolved, malformed and unavailable responses, cache reuse, and report output; build and typecheck pass.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Added opt-in model review and semantic criteria to the runner. Policy model_review defaults off; validation rejects semantic criteria unless model_review.semantic_criteria=true. Focused review runs only for moderate risk via existing decision-model transport; high/critical still require strict review + human authorization. Semantic criteria receive bounded snapshot patch and check metadata, require valid choice+confidence >= min_confidence, and fail closed on malformed/low-confidence answers. Ledger caches model-backed decisions by exact revision/evidence/model; model unavailability returns review without writing ledger or consuming retry attempts. Fixed evaluateCriteria to report criterion_unverified for required unknown status. Docs updated.
+
+Second Judge gate returned escalate (5 verified, 5 needs_review, 0 contradicted; incomplete_context from large diff and review/safety confidence below auto). Task remains In Progress; no accepted receipt, no operator override.
+<!-- SECTION:NOTES:END -->

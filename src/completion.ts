@@ -397,7 +397,7 @@ export function evaluateCriteria(input: {
     }
     if (requiredIds.has(criterion.id) && status !== "pass" && status !== "not_applicable") {
       if (status === "fail") issue(criterion.id, "criterion_failed", "A required acceptance criterion failed.");
-      else if (criterion.status !== "unknown") issue(criterion.id, "criterion_unverified", "A required acceptance criterion is unverified.");
+      else issue(criterion.id, "criterion_unverified", "A required acceptance criterion is unverified.");
     }
     if (status === "pass" && cited.length === 0) status = "unknown";
     if (status === "pass" && cited.some((item) => item.truncated || item.invalid || !sameRevision(item.revision, input.revision))) status = "unknown";
@@ -707,6 +707,11 @@ export function completionFingerprint(input: CompletionCaseInput, rules: Project
     } : null,
   };
   return sha256(stableJson(substantive));
+}
+
+/** Public wrapper so a trusted runner can inspect the task-scoped retry counter without mutating it. */
+export function completionTaskKey(input: CompletionCaseInput, rules: ProjectRules, context: LedgerContext): string {
+  return taskScopeKey(input, rules, context);
 }
 
 function taskScopeKey(input: CompletionCaseInput, rules: ProjectRules, context: LedgerContext): string {
