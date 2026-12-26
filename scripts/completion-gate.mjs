@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Offline completion-gate research CLI. It never edits tasks, issues receipts,
 // changes live enforcement or enables a policy.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { createCompletionLedger, evaluateCandidate, evaluateWithLedger, replayStrictGate } from "../dist/completion.js";
 
 const [command, file] = process.argv.slice(2);
@@ -10,10 +11,82 @@ const flags = Object.fromEntries(process.argv.slice(4).filter((arg) => arg.start
   return index === -1 ? [arg.slice(2), true] : [arg.slice(2, index), arg.slice(index + 1)];
 }));
 if (!file) {
-  console.error("Usage: completion-gate replay-strict <capture.json> | shadow <dataset.json> [--split=calibration|held-out|all] [--out=report.json]");
+  console.error("Usage: completion-gate replay-strict <capture.json> | shadow <dataset.json> [--split=calibration|held-out|all] [--out=report.json] | triage <board-root> --ids=JM-1,JM-2");
   process.exit(2);
 }
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
+const COMPLETION_MARKER = /<!--\s*secondjudge-completion:v1\s*-->\s*\r?\n\s*```json\s*\r?\n([\s\S]*?)\r?\n```/;
+function parseTaskFile(markdown) {
+  const front = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!front) return { id: null, status: "unknown" };
+  const field = (name) => front[1].match(new RegExp("^" + name + ":\\s*(.+)$", "m"))?.[1]?.trim().replace(/^['"]|['"]$/g, "") ?? null;
+  return { id: field("id"), status: field("status") };
+}
+function readCompletionRecord(markdown) {
+  const match = markdown.match(COMPLETION_MARKER);
+  if (!match) return { error: "missing completion record marker" };
+  try {
+    const record = JSON.parse(match[1]);
+    if (!record?.input || !record?.rules) return { error: "completion record lacks input or trusted rules" };
+    return { record };
+  } catch {
+    return { error: "completion record is malformed JSON" };
+  }
+}
+function triageBoard(boardRoot, scopeIds) {
+  const tasksDir = join(boardRoot, "backlog", "tasks");
+  if (!existsSync(tasksDir)) throw new Error("The explicitly scoped board has no backlog/tasks directory.");
+  const byId = new Map();
+  for (const name of readdirSync(tasksDir).filter((file) => file.endsWith(".md")).sort()) {
+    const markdown = readFileSync(join(tasksDir, name), "utf8");
+    const meta = parseTaskFile(markdown);
+    if (meta.id) byId.set(meta.id.toUpperCase(), { name, markdown, meta });
+  }
+  const records = [];
+  const notFound = [];
+  const skipped = [];
+  for (const rawId of scopeIds) {
+    const id = rawId.trim().toUpperCase();
+    const task = byId.get(id);
+    if (!task) { notFound.push(id); continue; }
+    if (/^done$/i.test(task.meta.status ?? "")) { skipped.push({ id, status: task.meta.status }); continue; }
+    const parsed = readCompletionRecord(task.markdown);
+    if (parsed.error) {
+      records.push({ id, status: task.meta.status, classification: "missing evidence", nextCheck: "Add or repair the completion record with current checks, criteria and evidence for this exact revision.", reasons: [parsed.error] });
+      continue;
+    }
+    const { input, rules, historicalReceipt } = parsed.record;
+    const staleApproval = historicalReceipt?.revisionDigest && historicalReceipt.revisionDigest !== input?.revision?.diffDigest;
+    if (staleApproval) {
+      records.push({ id, status: task.meta.status, classification: "human review", nextCheck: "The historical approval belongs to a different revision. Obtain fresh strict review or explicit human authorization for the current diff before closing.", reasons: ["historical_approval_revision_mismatch"] });
+      continue;
+    }
+    let decision;
+    try {
+      decision = evaluateCandidate(input, rules);
+    } catch (error) {
+      records.push({ id, status: task.meta.status, classification: "missing evidence", nextCheck: "Repair the completion record so it contains current structured checks, criteria, evidence and trusted rules for this exact revision.", reasons: ["invalid_completion_record"] });
+      continue;
+    }
+    if (decision.action === "approve") {
+      records.push({ id, status: task.meta.status, classification: "ready for recheck", nextCheck: "Run the current strict gate on this exact revision and complete independent review. This read-only report does not close the task.", reasons: decision.reasons });
+    } else if (decision.action === "review") {
+      records.push({ id, status: task.meta.status, classification: "human review", nextCheck: "Resolve the required strict review or human authorization for this exact revision; completion never authorizes deployment.", reasons: decision.reasons });
+    } else {
+      const evidenceCodes = new Set(["missing_required_check", "missing_required_criterion", "uncovered_requirement", "unknown_evidence", "stale_evidence", "stale_check", "missing_evidence_reference", "missing_result_digest", "truncated_evidence", "missing_applicability_reason", "unknown_evidence"]);
+      const codes = [...decision.checks.issues, ...decision.criteria.issues].map((issue) => issue.code);
+      const missing = codes.some((code) => evidenceCodes.has(code));
+      records.push({
+        id, status: task.meta.status,
+        classification: missing ? "missing evidence" : "incomplete",
+        nextCheck: missing ? "Supply current trusted evidence or required criterion results for the flagged gaps; stale results do not qualify." : "Fix the failed required check, failed criterion or unresolved material finding, then run a fresh evaluation.",
+        reasons: [...new Set([...codes, ...decision.blockingFindings.map((finding) => finding.code)])],
+      });
+    }
+  }
+  const summary = Object.fromEntries(["ready for recheck", "missing evidence", "incomplete", "human review"].map((label) => [label, records.filter((record) => record.classification === label).length]));
+  return { mode: "triage", readOnly: true, mutatesTasks: false, writesReceipts: false, board: boardRoot, scope: scopeIds, summary, records, notFound, skippedDone: skipped, notes: ["Historical approval never authorizes closing a different revision.", "Classification is advisory for independent review; this command never edits tasks or writes receipts."] };
+}
 if (command === "replay-strict") {
   const input = readJson(file);
   const captures = Array.isArray(input) ? input : Array.isArray(input.cases) ? input.cases : [input];
@@ -119,6 +192,11 @@ if (command === "replay-strict") {
     },
   };
   if (typeof flags.out === "string") writeFileSync(flags.out, JSON.stringify(report, null, 2) + "\n");
+  console.log(JSON.stringify(report, null, 2));
+} else if (command === "triage") {
+  const ids = typeof flags.ids === "string" ? flags.ids.split(",").map((id) => id.trim()).filter(Boolean) : [];
+  if (ids.length === 0 || flags.ids === true) throw new Error("Triage requires an explicit --ids=JM-1,JM-2 scope; it never scans a whole board by default.");
+  const report = triageBoard(resolve(file), ids);
   console.log(JSON.stringify(report, null, 2));
 } else {
   console.error(`Unknown command: ${command}`);
