@@ -12,6 +12,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -136,6 +166,36 @@
         "risk": "low",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -264,6 +324,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -388,6 +478,36 @@
         "risk": "low",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -516,6 +636,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -640,6 +790,36 @@
         "risk": "low",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -768,6 +948,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -894,6 +1104,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -1018,6 +1258,36 @@
         "risk": "low",
         "reasons": [
           "A required behavior fails."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -1148,6 +1418,36 @@
           "A required behavior fails."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -1274,6 +1574,36 @@
         "risk": "low",
         "reasons": [
           "A required behavior fails."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -1404,6 +1734,36 @@
           "A required behavior fails."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -1530,6 +1890,36 @@
         "risk": "low",
         "reasons": [
           "Required evidence is stale or missing."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -1660,6 +2050,36 @@
           "Required evidence is stale or missing."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -1786,6 +2206,36 @@
         "risk": "low",
         "reasons": [
           "Required evidence is stale or missing."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -1916,6 +2366,36 @@
           "Required evidence is stale or missing."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -2044,6 +2524,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -2168,6 +2678,36 @@
         "risk": "low",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -2296,6 +2836,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -2420,6 +2990,36 @@
         "risk": "low",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -2548,6 +3148,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -2672,6 +3302,36 @@
         "risk": "low",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -2800,6 +3460,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -2926,6 +3616,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -3050,6 +3770,36 @@
         "risk": "low",
         "reasons": [
           "A required behavior fails."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -3180,6 +3930,36 @@
           "A required behavior fails."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -3306,6 +4086,36 @@
         "risk": "low",
         "reasons": [
           "A required behavior fails."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -3436,6 +4246,36 @@
           "A required behavior fails."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -3562,6 +4402,36 @@
         "risk": "low",
         "reasons": [
           "Required evidence is stale or missing."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -3692,6 +4562,36 @@
           "Required evidence is stale or missing."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -3818,6 +4718,36 @@
         "risk": "low",
         "reasons": [
           "Required evidence is stale or missing."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -3948,6 +4878,36 @@
           "Required evidence is stale or missing."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -4076,6 +5036,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -4200,6 +5190,36 @@
         "risk": "moderate",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -4328,6 +5348,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -4452,6 +5502,36 @@
         "risk": "moderate",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -4580,6 +5660,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -4704,6 +5814,36 @@
         "risk": "moderate",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -4832,6 +5972,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -4958,6 +6128,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -5082,6 +6282,36 @@
         "risk": "moderate",
         "reasons": [
           "A required behavior fails."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -5212,6 +6442,36 @@
           "A required behavior fails."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -5338,6 +6598,36 @@
         "risk": "moderate",
         "reasons": [
           "A required behavior fails."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -5468,6 +6758,36 @@
           "A required behavior fails."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -5594,6 +6914,36 @@
         "risk": "moderate",
         "reasons": [
           "Required evidence is stale or missing."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -5724,6 +7074,36 @@
           "Required evidence is stale or missing."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -5850,6 +7230,36 @@
         "risk": "moderate",
         "reasons": [
           "Required evidence is stale or missing."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -5980,6 +7390,36 @@
           "Required evidence is stale or missing."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -6108,6 +7548,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -6232,6 +7702,36 @@
         "risk": "moderate",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -6360,6 +7860,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -6484,6 +8014,36 @@
         "risk": "moderate",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -6612,6 +8172,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -6736,6 +8326,36 @@
         "risk": "moderate",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -6864,6 +8484,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -6990,6 +8640,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -7114,6 +8794,36 @@
         "risk": "moderate",
         "reasons": [
           "A required behavior fails."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -7244,6 +8954,36 @@
           "A required behavior fails."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -7370,6 +9110,36 @@
         "risk": "moderate",
         "reasons": [
           "A required behavior fails."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -7500,6 +9270,36 @@
           "A required behavior fails."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -7626,6 +9426,36 @@
         "risk": "moderate",
         "reasons": [
           "Required evidence is stale or missing."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -7756,6 +9586,36 @@
           "Required evidence is stale or missing."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -7882,6 +9742,36 @@
         "risk": "moderate",
         "reasons": [
           "Required evidence is stale or missing."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -8012,6 +9902,36 @@
           "Required evidence is stale or missing."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -8138,6 +10058,36 @@
         "risk": "moderate",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -8267,6 +10217,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -8392,6 +10372,36 @@
         "risk": "moderate",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -8521,6 +10531,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -8646,6 +10686,36 @@
         "risk": "moderate",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -8775,6 +10845,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -8900,6 +11000,36 @@
         "risk": "moderate",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -9029,6 +11159,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -9154,6 +11314,36 @@
         "risk": "moderate",
         "reasons": [
           "A required behavior fails."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -9285,6 +11475,36 @@
           "A required behavior fails."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -9412,6 +11632,36 @@
         "risk": "moderate",
         "reasons": [
           "A required behavior fails."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -9543,6 +11793,36 @@
           "A required behavior fails."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -9670,6 +11950,36 @@
         "risk": "moderate",
         "reasons": [
           "Required evidence is stale or missing."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -9801,6 +12111,36 @@
           "Required evidence is stale or missing."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -9928,6 +12268,36 @@
         "risk": "moderate",
         "reasons": [
           "Required evidence is stale or missing."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -10059,6 +12429,36 @@
           "Required evidence is stale or missing."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -10188,6 +12588,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -10312,6 +12742,36 @@
         "risk": "high",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -10440,6 +12900,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -10564,6 +13054,36 @@
         "risk": "high",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -10692,6 +13212,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -10816,6 +13366,36 @@
         "risk": "high",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -10944,6 +13524,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -11070,6 +13680,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -11194,6 +13834,36 @@
         "risk": "high",
         "reasons": [
           "A required behavior fails."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -11324,6 +13994,36 @@
           "A required behavior fails."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -11450,6 +14150,36 @@
         "risk": "high",
         "reasons": [
           "A required behavior fails."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -11580,6 +14310,36 @@
           "A required behavior fails."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -11706,6 +14466,36 @@
         "risk": "high",
         "reasons": [
           "Required evidence is stale or missing."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -11836,6 +14626,36 @@
           "Required evidence is stale or missing."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -11962,6 +14782,36 @@
         "risk": "high",
         "reasons": [
           "Required evidence is stale or missing."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -12092,6 +14942,36 @@
           "Required evidence is stale or missing."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -12220,6 +15100,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -12344,6 +15254,36 @@
         "risk": "high",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -12472,6 +15412,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -12596,6 +15566,36 @@
         "risk": "high",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -12724,6 +15724,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -12848,6 +15878,36 @@
         "risk": "high",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -12976,6 +16036,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -13102,6 +16192,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -13226,6 +16346,36 @@
         "risk": "high",
         "reasons": [
           "A required behavior fails."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -13356,6 +16506,36 @@
           "A required behavior fails."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -13482,6 +16662,36 @@
         "risk": "high",
         "reasons": [
           "A required behavior fails."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -13612,6 +16822,36 @@
           "A required behavior fails."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -13738,6 +16978,36 @@
         "risk": "high",
         "reasons": [
           "Required evidence is stale or missing."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -13868,6 +17138,36 @@
           "Required evidence is stale or missing."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -13994,6 +17294,36 @@
         "risk": "high",
         "reasons": [
           "Required evidence is stale or missing."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -14124,6 +17454,36 @@
           "Required evidence is stale or missing."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -14250,6 +17610,36 @@
         "risk": "critical",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -14379,6 +17769,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -14504,6 +17924,36 @@
         "risk": "critical",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -14633,6 +18083,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -14758,6 +18238,36 @@
         "risk": "critical",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -14887,6 +18397,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -15012,6 +18552,36 @@
         "risk": "critical",
         "reasons": [
           "All required behavior and evidence are present."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -15141,6 +18711,36 @@
           "All required behavior and evidence are present."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 2,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.94
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "verified",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -15266,6 +18866,36 @@
         "risk": "critical",
         "reasons": [
           "A required behavior fails."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -15397,6 +19027,36 @@
           "A required behavior fails."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -15524,6 +19184,36 @@
         "risk": "critical",
         "reasons": [
           "A required behavior fails."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -15655,6 +19345,36 @@
           "A required behavior fails."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 0,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.93
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "contradicted",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -15782,6 +19502,36 @@
         "risk": "critical",
         "reasons": [
           "Required evidence is stale or missing."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {
@@ -15913,6 +19663,36 @@
           "Required evidence is stale or missing."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -16042,6 +19822,36 @@
           "Required evidence is stale or missing."
         ]
       },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
+        ]
+      },
       "rules": {
         "requiredCheckIds": [
           "required-tests"
@@ -16169,6 +19979,36 @@
         "risk": "critical",
         "reasons": [
           "Required evidence is stale or missing."
+        ]
+      },
+      "strict": {
+        "review": {
+          "rubrics": {
+            "correctness": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "spec_match": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "test_gap": {
+              "score": 1,
+              "confidence": 0.93
+            },
+            "blast_radius": {
+              "score": 0,
+              "confidence": 0.45
+            }
+          },
+          "safe_to_apply": 0.8
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "verdict": "unsupported",
+            "confidence": 0.95
+          }
         ]
       },
       "rules": {

@@ -488,7 +488,7 @@ export function classifyRisk(input: {
   if (ops.length === 0) add("operations", "moderate", "no operation list was supplied");
   const criticalOps = /^(deploy[_-]?production|production|publish|release|destroy|drop[_-]?database|force[_-]?push|rotate[_-]?credentials|irreversible|financial[_-]?charge)$/i;
   const highOps = /^(deploy|migration|migrate|delete|permissions?|auth|secrets?|payment|billing|infrastructure|privileged)$/i;
-  const neutralOps = /^(edit|modify|write|read|test|format|analy[sz]e)$/i;
+  const neutralOps = /^(edit|modify|write|read|test|format|analy[sz]e|rename)$/i;
   for (const op of ops) {
     if (criticalOps.test(op)) add(`operation:${op}`, "critical", "irreversible or production operation");
     else if (highOps.test(op)) add(`operation:${op}`, "high", "privileged or sensitive operation");

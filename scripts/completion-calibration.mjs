@@ -61,7 +61,20 @@ for (const family of FAMILIES) {
       };
       // label comes first so consumers cannot treat judge scores as ground truth.
       const rules = { requiredCheckIds: ["required-tests"], requiredCriterionIds: ["c1", "c2"] };
-      cases.push({ id, label, rules, input });
+      // Synthetic saved strict judgments for offline comparison; not live model output.
+      const strict = {
+        review: {
+          rubrics: {
+            correctness: { score: complete ? 2 : indeterminate ? 1 : 0, confidence: 0.93 },
+            spec_match: { score: complete ? 2 : 1, confidence: 0.93 },
+            test_gap: { score: complete ? 0 : 1, confidence: 0.93 },
+            blast_radius: { score: 0, confidence: variant === "complete-held" || indeterminate ? 0.45 : 0.93 },
+          },
+          safe_to_apply: complete ? 0.94 : 0.8,
+        },
+        claims: [{ id: "c1", verdict: complete ? "verified" : indeterminate ? "unsupported" : "contradicted", confidence: 0.95 }],
+      };
+      cases.push({ id, label, strict, rules, input });
     }
   }
 }
