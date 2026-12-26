@@ -406,5 +406,97 @@ export function evaluateCriteria(input: {
   if (requiredIds.size === 0) issue("criteria", "missing_required_criteria", "Trusted rules must identify at least one required criterion.");
   return { ok: issues.length === 0 && results.some((item) => item.status === "pass" || item.status === "not_applicable"), results, issues };
 }
+export type RiskLevel = "low" | "moderate" | "high" | "critical";
+
+export interface ChangedFile {
+  path: string;
+  previousPath?: string;
+  changeType: "add" | "modify" | "rename" | "delete" | "unknown";
+}
+
+export interface RiskReason {
+  source: string;
+  level: RiskLevel;
+  rule: string;
+}
+
+export interface RiskAssessment {
+  risk: RiskLevel;
+  reasons: RiskReason[];
+  unknownScope: boolean;
+  /** Completion of a task never grants permission for privileged or production actions. */
+  taskCompletionOnly: true;
+  privilegedAuthorizationRequired: boolean;
+}
+
+const RISK_ORDER: Record<RiskLevel, number> = { low: 0, moderate: 1, high: 2, critical: 3 };
+const higher = (a: RiskLevel, b: RiskLevel): RiskLevel => RISK_ORDER[a] >= RISK_ORDER[b] ? a : b;
+const normalPath = (value: string): string | null => {
+  const raw = value.trim().replaceAll("\\", "/");
+  if (!raw || raw.includes("\0") || raw.startsWith("/") || /^[A-Za-z]:/.test(raw)) return null;
+  const normalized = raw.replace(/^\.\//, "").replace(/\/{2,}/g, "/");
+  if (normalized.split("/").some((part) => part === "..")) return null;
+  return normalized.toLowerCase();
+};
+
+/** Classify risk from changed paths, change types and operations; ignores caller risk labels. */
+export function classifyRisk(input: {
+  changedFiles: ChangedFile[];
+  operations?: string[];
+  scope?: "known" | "unknown";
+  /** Present only so callers can see it is deliberately ignored. */
+  declaredRisk?: RiskLevel;
+}): RiskAssessment {
+  const reasons: RiskReason[] = [];
+  const add = (source: string, level: RiskLevel, rule: string) => reasons.push({ source, level, rule });
+  let risk: RiskLevel = "low";
+  let unknownScope = input.scope === "unknown";
+  if (!Array.isArray(input.changedFiles) || input.changedFiles.length === 0) {
+    unknownScope = true;
+    add("scope", "high", "no changed-file list was supplied");
+  }
+  for (const [index, file] of (input.changedFiles ?? []).entries()) {
+    for (const value of [file.path, file.previousPath].filter((item): item is string => typeof item === "string")) {
+      const path = normalPath(value);
+      if (path === null) {
+        unknownScope = true;
+        add(`file:${index}`, "high", "path is absolute, malformed or escapes the repository");
+        continue;
+      }
+      if (/(^|\/)(auth|authentication|session|oauth|login|password|permissions?|security)(\/|\.|$)/.test(path) ||
+          /(^|\/)(payment|billing|checkout|stripe)(\/|\.|$)/.test(path) ||
+          /(^|\/)(migrations?|schema\/migrations?)(\/|\.|$)/.test(path) ||
+          /(^|\/)(infra|infrastructure|terraform|k8s|deploy|deployment)(\/|\.|$)/.test(path)) {
+        add(`file:${index}`, "high", "sensitive path rule");
+      }
+      if (/(^|\/)(locales?|translations?|i18n)(\/|\.|$)/.test(path) || /\.(md|txt)$/.test(path) || /^readme(\.|$)/.test(path)) {
+        add(`file:${index}`, "low", "documentation or localization path");
+      } else if (/(^|\/)(src|app|lib|packages|plugins|scripts)(\/|\.|$)/.test(path) || /\.(ts|tsx|js|jsx|py|go|rs|java|cs|cpp|c|rb|php|sql)$/.test(path)) {
+        add(`file:${index}`, "moderate", "application code path");
+      } else if (/(^|\/)(.github|ci|docker|compose|package\.json|pnpm-lock\.yaml|package-lock\.json)/.test(path)) {
+        add(`file:${index}`, "high", "build, dependency or delivery configuration");
+      } else {
+        add(`file:${index}`, "moderate", "unclassified file path");
+      }
+    }
+    if (file.changeType === "delete") add(`file:${index}`, "high", "file deletion");
+    else if (file.changeType === "rename") add(`file:${index}`, "moderate", "file rename");
+    else if (file.changeType === "unknown") { unknownScope = true; add(`file:${index}`, "high", "unknown change type"); }
+  }
+  const ops = input.operations ?? [];
+  if (ops.length === 0) add("operations", "moderate", "no operation list was supplied");
+  const criticalOps = /^(deploy[_-]?production|production|publish|release|destroy|drop[_-]?database|force[_-]?push|rotate[_-]?credentials|irreversible|financial[_-]?charge)$/i;
+  const highOps = /^(deploy|migration|migrate|delete|permissions?|auth|secrets?|payment|billing|infrastructure|privileged)$/i;
+  const neutralOps = /^(edit|modify|write|read|test|format|analy[sz]e)$/i;
+  for (const op of ops) {
+    if (criticalOps.test(op)) add(`operation:${op}`, "critical", "irreversible or production operation");
+    else if (highOps.test(op)) add(`operation:${op}`, "high", "privileged or sensitive operation");
+    else if (!neutralOps.test(op)) add(`operation:${op}`, "high", "unrecognized operation fails closed");
+  }
+  for (const reason of reasons) risk = higher(risk, reason.level);
+  if (unknownScope) risk = higher(risk, "high");
+  return { risk, reasons, unknownScope, taskCompletionOnly: true, privilegedAuthorizationRequired: risk === "high" || risk === "critical" };
+}
+
 
 
