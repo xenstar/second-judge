@@ -2,6 +2,8 @@
 
 Date: 2026-12-26. Scope: the opt-in candidate completion runner only. This pilot does not issue strict receipts, change installed plugins or configuration, or activate the runner in any client.
 
+Detailed finding proof and concern-by-concern recheck: [COMPLETION-PILOT-EVIDENCE.md](COMPLETION-PILOT-EVIDENCE.md).
+
 ## Exact commands
 
 Run from the product checkout, with `%TEMP%` expanded to the local temp root (`C:\Users\Shadman\AppData\Local\Temp\opencode`):
@@ -53,33 +55,31 @@ Installed client files were not touched during the pilot: the OpenCode Second Ju
 
 ## Findings and corrections
 
-| Finding | Evidence | Correction and status |
-| --- | --- | --- |
-| F1. Focused review rejected the real model's continuous score answers because the parser only accepted integers. | Early Codex pilot exposed scores such as 1.96 with probabilities summing to one. | Parser now accepts scores in [0, 2], validates the optional three-key distribution sum and expected mean within the shared rounding tolerance, and uses each answer's confidence. Real-shape and contradictory-distribution tests added. Fixed. |
-| F2. A cached run reported `focused_review.status = not_run` and `semantic_criteria.verdict = not_run`, hiding the judgment that justified the cached decision. | Early Codex and OpenCode cached calls returned the stored decision but said no model review ran. | The ledger entry now stores the performed model review and a cache hit reports `performed: false`, `cached: true` with the original scores, verdicts and confidence. Covered by runner tests and visible in both final pilots. Fixed. |
-| F3. A complete revision produced a false hold when model confidence fell just below the configured minimum. | Codex `sj-pilot-codex-3` returned `review`: focused scores were strong (1.86, 1.90, 0.20) but minimum answer confidence was 0.68 against the 0.70 threshold. Earlier Codex `sj-pilot-codex-2` held at focused confidence 0.62 and semantic pass confidence 0.52 with a negative criterion clause. The ground truth for these disposable revisions is finished work. | Kept fail-closed behavior and corrected the pilot criterion wording instead of weakening the product threshold. Final Codex and OpenCode runs approved at 0.84 and 0.79, and the bad revision still blocked. Remaining risk: 0.70 leaves little margin for model confidence variance; calibrate on real project data before changing defaults. |
-| F4. Early parallel pilot capture mixed OpenCode audit records from another concurrent session. | Codex `sj-pilot-codex-3` showed OpenCode records from a different session; the audit file is shared. | Harness now extracts only top-level OpenCode session IDs from transcript events and filters audit lines by that ID; nested tool output cannot widen the filter. Final pilot capture is clean and recorded 0 unrelated records. |
-| F5. Runner-audit parsing could crash the report on a partial JSON line, and unexpected call counts or inconsistent cache flags were not findings. | Harness code review found bare `JSON.parse` over the audit file and no analysis checks for runner errors, call count or cache flags. | Added tolerant JSONL parsing that preserves malformed lines as findings, plus findings for runner errors, call counts other than three, and inconsistent reuse/model-call flags. Two unit tests added. Fixed. |
-| F6. The pilot prompt embedded an unquoted absolute repository path in the runner command, which would break when `--out` contains spaces. | Harness review found the prompt built `node .pilot/runner-call.mjs <absolute path>`. | The prompt now uses `node .pilot/runner-call.mjs` from the repository root; the call script defaults to `process.cwd()`. Prompt and setup tests added, including creation of the disposable repo, private policy and runner script. Fixed. |
-| F7. The harness main path and client error paths had no executable coverage. | Review noted the script only ran through real clients and had no tests for timeout, missing runner calls, argument validation or output-directory errors. | Extracted injectable `runPilot(argv, deps)` while keeping the CLI entry. Tests now run a fake OpenCode client end to end (artifacts, session filtering, summary logging), simulate a SIGTERM/ETIMEDOUT client with no runner calls, and cover help, missing arguments, unsupported client and existing output directory. Fixed. |
-| F8. A corrupted cached model-review object could pass the old shallow shape check and reach report builders. | Review identified stored model review validation only checked top-level fields and the semantic array type, not its entries. | Stored model reviews are now validated field by field, including every focused score and semantic criterion. A corrupted ledger test proves the cached decision still reuses safely with the legacy `not_run` detail; additional tests cover semantic confidence capped by reported confidence and out-of-range score/confidence answers. Fixed. |
+- **F1 — continuous scores.** Early Codex answers were rejected by an integer-only parser; the runner now validates continuous scores and probability distributions. Fixed.
+- **F2 — cached review detail.** Cached calls now preserve the original focused and semantic judgment while reporting `performed: false`. Fixed.
+- **F3 — false hold at low confidence.** Codex run 3 held at confidence 0.68 below 0.70; the threshold stayed fail-closed and the pilot criterion wording was corrected. Final runs approved at 0.84 and 0.79. Fixed in the pilot; threshold margin remains a calibration risk.
+- **F4 — concurrent audit leakage.** Harness now extracts only top-level OpenCode session IDs and filters audit lines by that ID. Fixed.
+- **F5 — tolerant audit parsing.** Malformed runner-audit lines, runner errors, unexpected call counts and inconsistent cache flags are now findings instead of crashes. Fixed.
+- **F6 — path-safe runner command.** The prompt uses `node .pilot/runner-call.mjs` from the repository root instead of an unquoted absolute path. Fixed.
+- **F7 — harness error paths.** Injectable `runPilot` tests cover a fake client, timeout, missing runner calls, CLI validation and existing output directories. Fixed.
+- **F8 — stored report validation.** Cached model reviews are validated field by field; corrupted cached data falls back safely without another model call. Fixed.
 
-No false approval, malformed answer, unavailable model call or retry exhaustion occurred in the final pilots. Earlier pilot runs did expose false holds (F1 and F3) and were corrected or recorded as calibration risk.
+No false approval, malformed answer, unavailable model call or retry exhaustion occurred in the final pilots. Earlier pilot runs did expose false holds (F1 and F3), corrected or recorded as calibration risk. Full proof for each finding is in [COMPLETION-PILOT-EVIDENCE.md](COMPLETION-PILOT-EVIDENCE.md).
 
-Limitation: the final live pilots in `sj-pilot-codex-4` and `sj-pilot-opencode-2` ran before the relative-command and parser-hardening changes (F4-F6). They exercised the same runner, policy and client versions, but not those final harness code paths verbatim; the hardening is covered by unit/setup tests rather than a new live model run.
+Limitation: the final live pilots in `sj-pilot-codex-4` and `sj-pilot-opencode-2` ran before the harness hardening and stored-report validation changes (F4-F8). They exercised the same runner, policy and client versions, but not those final harness code paths verbatim; the hardening is covered by unit and setup tests rather than a new live model run.
 
 ## Recheck of escalated JM-111 review concerns
 
-| Concern from the JM-111 review | Pilot or test evidence | Status and remaining limitation |
-| --- | --- | --- |
-| Real decision-model answers follow a different score contract than the runner assumed. | F1 above; both final pilots returned continuous 1.9x scores with validated distributions and passed. | Fixed and rechecked live. |
-| Focused review must run only for moderate risk and must give concrete reasons. | Both final pilots ran focused review, approved the good revision and showed exact scores and a correction on the bad revision; unit tests cover malformed, blocking, unresolved and exact boundary scores (correctness/spec-match 1.5 and test-gap 0.5 pass; spec-match 0.5 requests changes). | Rechecked for the pilot change shape. High/critical live behavior was not piloted; unit tests keep human authorization required. |
-| Semantic criteria must fail closed on low confidence, malformed answers or contradictions. | Both final pilots passed the exact criterion and failed the bad guide at confidence 1.00. Unit tests cover malformed, missing confidence, contradictory distribution, low confidence and the unresolved middle band. | Rechecked. No adversarial prompt was piloted. |
-| Cache reuse must not call the model again and must preserve the decision. | Both final pilots have 3 runner calls and 2 model calls; call 2 is reused with `performed: false` and the full cached judgment. A focused-review test also removes the new stored field from the ledger and confirms an older ledger still reuses the decision without calling the model. | Rechecked live and by legacy-ledger test. |
-| Transient model unavailability must fail closed and must not spend a retry attempt. | Unit test `transient model unavailability fails closed, does not spend a retry attempt...` passes. | Not triggered in the final live pilots; covered by tests only. |
-| The three-attempt cap must stop unresolved work and must not be reset by small edits. | Completion/ledger tests pass; final pilots used maximum 1 attempt because two calls were approvals and one was a semantic block. | Cap behavior is covered by tests, not hit in the final live pilot. |
-| The strict gate remains authoritative; no plugin activation or rollout. | Both clients' audit logs show gate calls returning `accepted: false`. Installed plugin and config files were not modified during the pilot. | Rechecked. Candidate runner remains advisory. |
-| Enforcement and safety confidence were below auto-accept in the prior review. | Final build, typecheck and focused completion tests pass; full suite has 568 passes and 4 unrelated ClassEval dataset hash failures. | Remaining risk: one synthetic task shape and few live samples; rollout still requires broader calibration and owner approval. |
+- Real continuous score contract: fixed and rechecked live in both final pilots.
+- Moderate-risk focused review: live rechecked for the pilot change shape; high/critical behavior remains unit-tested and requires human authorization.
+- Semantic fail-closed behavior: live rechecked on pass/fail; malformed, contradictory, low-confidence and middle-band cases remain unit-tested.
+- Cache reuse: live rechecked with `performed: false`, plus legacy and corrupted-ledger tests.
+- Transient model unavailability: fail-closed and retry-neutral behavior covered by tests, not triggered live.
+- Three-attempt cap: covered by completion/ledger tests, not reached in the final live pilots.
+- Strict gate authority and no rollout: both clients' audit logs show `accepted: false`; installed plugin and config files were untouched.
+- Enforcement and safety confidence: build, typecheck and focused completion tests pass; full suite has 568 passes and 4 unrelated ClassEval dataset hash failures. One synthetic task shape and few live samples remain; rollout still needs broader calibration and owner approval.
+
+Detailed evidence table: [COMPLETION-PILOT-EVIDENCE.md](COMPLETION-PILOT-EVIDENCE.md).
 
 ## Verification run
 

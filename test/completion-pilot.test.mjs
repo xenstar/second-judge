@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { analyzeRunnerEntries, filterAuditLinesForSessions, initializePilot, opencodeSessionIds, parseRunnerAudit, runPilot, safePrompt, summarizeAuditLines } from "../scripts/completion-pilot.mjs";
+import { analyzeRunnerEntries, filterAuditLinesForSessions, opencodeSessionIds, parseRunnerAudit, summarizeAuditLines } from "../scripts/completion-pilot-analysis.mjs";
+import { initializePilot, runPilot, safePrompt } from "../scripts/completion-pilot.mjs";
 
 function entry(action, options = {}) {
   return {

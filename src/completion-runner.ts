@@ -5,6 +5,7 @@ import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { z } from "zod";
 import { git, hash, repoHead, requireProof, snapshot, type Policy } from "./collector.js";
+import { parseStoredModelReview } from "./completion-model-review-cache.js";
 import { configuredModel } from "./env.js";
 import { askDecisionModel } from "./provider.js";
 import { choice, score } from "./questions.js";
@@ -550,41 +551,6 @@ function evaluateSemanticAnswers(
   return { reports, updates };
 }
 
-const storedFocusedReviewSchema = z.object({
-  enabled: z.boolean(),
-  requested: z.boolean(),
-  status: z.enum(["pass", "changes_requested", "unresolved", "invalid", "not_run"]),
-  confidence: z.number().nullable(),
-  scores: z.object({
-    correctness: z.number().nullable(),
-    spec_match: z.number().nullable(),
-    test_gap: z.number().nullable(),
-    confidence: z.number().nullable(),
-  }).nullable(),
-  blockers: z.array(z.string()),
-});
-const storedSemanticCriterionSchema = z.object({
-  criterion_id: z.string(),
-  verdict: z.enum(["pass", "fail", "unresolved", "invalid", "not_run"]),
-  confidence: z.number().nullable(),
-  reason: z.string(),
-});
-const storedModelReviewSchema = z.object({
-  enabled: z.boolean(),
-  model: z.string().nullable(),
-  performed: z.boolean(),
-  cached: z.boolean(),
-  min_confidence: z.number(),
-  focused_review: storedFocusedReviewSchema,
-  semantic_criteria: z.array(storedSemanticCriterionSchema),
-  unavailable_reason: z.string().optional(),
-});
-
-function storedModelReview(value: unknown): ModelReviewReport | null {
-  const parsed = storedModelReviewSchema.safeParse(value);
-  return parsed.success ? parsed.data as ModelReviewReport : null;
-}
-
 function safeModelError(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error);
   return text.replace(/\s+/g, " ").replace(/(?:sk|key|token|secret)[-_A-Za-z0-9]{8,}/gi, "[redacted]").trim().slice(0, 240) || "unknown model error";
@@ -892,7 +858,7 @@ export async function checkCompletion(
     decision = result.decision;
     const storedEntry = result.ledger.entries[result.fingerprint] as unknown as (Record<string, unknown> | undefined);
     if (existing) {
-      const stored = storedModelReview(storedEntry?.model_review);
+      const stored = parseStoredModelReview(storedEntry?.model_review);
       if (stored) modelReview = { ...stored, cached: true, performed: false };
       else modelReview.cached = true;
     } else if (modelReview.performed && storedEntry) {
