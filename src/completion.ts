@@ -497,6 +497,142 @@ export function classifyRisk(input: {
   if (unknownScope) risk = higher(risk, "high");
   return { risk, reasons, unknownScope, taskCompletionOnly: true, privilegedAuthorizationRequired: risk === "high" || risk === "critical" };
 }
+export interface CompletionFinding {
+  id: string;
+  severity: "blocking" | "advisory" | string;
+  material?: boolean;
+  code: string;
+  requirementId?: string;
+  message?: string;
+}
+
+export interface CandidateJudgment {
+  review?: {
+    status: "pass" | "changes_requested" | "unresolved" | "invalid" | string;
+    confidence?: number | null;
+    blockers?: string[];
+    materialConcerns?: string[];
+  };
+  /** Required for high/critical task completion; never grants deployment permission. */
+  strict?: { status: "approved" | "changes_requested" | "unresolved" | "invalid" | string };
+  authorization?: {
+    humanApproved?: boolean;
+    revisionDigest?: string;
+    scope?: "task_completion" | string;
+  };
+}
+
+export interface CompletionCaseInput {
+  id?: string;
+  taskId?: string;
+  request?: string;
+  revision: CompletionRevision;
+  requirements: CompletionRequirement[];
+  criteria: CompletionCriterion[];
+  evidence: CompletionEvidence[];
+  changedFiles: ChangedFile[];
+  operations?: string[];
+  scope?: "known" | "unknown";
+  declaredRisk?: RiskLevel;
+  checks: CompletionCheck[];
+  findings?: CompletionFinding[];
+  judgment?: CandidateJudgment;
+}
+
+export interface ProjectRules {
+  requiredCheckIds: string[];
+  requiredCriterionIds: string[];
+  allowInapplicableChecks?: string[];
+  allowInapplicableCriteria?: string[];
+}
+
+export interface CandidateDecision {
+  policy: "candidate";
+  policyVersion: "completion-candidate-v1";
+  action: "approve" | "review" | "block";
+  risk: RiskLevel;
+  taskCompletionOnly: true;
+  privilegedAuthorizationRequired: boolean;
+  reasons: string[];
+  blockingFindings: CompletionFinding[];
+  advisoryFindings: CompletionFinding[];
+  checks: ReturnType<typeof bindRequiredChecks>;
+  criteria: ReturnType<typeof evaluateCriteria>;
+  riskAssessment: RiskAssessment;
+}
+
+/**
+ * Pure candidate policy. It makes no model calls, writes nothing and never grants
+ * privileged permission. Strict enforcement remains the live default.
+ */
+export function evaluateCandidate(input: CompletionCaseInput, rules: ProjectRules): CandidateDecision {
+  const riskAssessment = classifyRisk({
+    changedFiles: input.changedFiles,
+    operations: input.operations,
+    scope: input.scope,
+    declaredRisk: input.declaredRisk,
+  });
+  const checks = bindRequiredChecks({
+    checks: input.checks ?? [],
+    requiredCheckIds: rules.requiredCheckIds ?? [],
+    revision: input.revision,
+    allowInapplicable: rules.allowInapplicableChecks,
+  });
+  const criteria = evaluateCriteria({
+    requirements: input.requirements ?? [],
+    criteria: input.criteria ?? [],
+    evidence: input.evidence ?? [],
+    revision: input.revision,
+    requiredCriterionIds: rules.requiredCriterionIds ?? [],
+    allowInapplicable: rules.allowInapplicableCriteria,
+  });
+  const findings = Array.isArray(input.findings) ? input.findings : [];
+  const blockingFindings = findings.filter((item) =>
+    item.material === true || item.severity === "blocking" || !["blocking", "advisory"].includes(item.severity));
+  const advisoryFindings = findings.filter((item) =>
+    !blockingFindings.includes(item) && item.severity === "advisory" && item.material === false);
+  const blockers: string[] = [];
+  const reasons: string[] = [];
+  const block = (code: string, message: string) => { blockers.push(code); reasons.push(message); };
+  const review = (code: string, message: string) => reasons.push(message);
+  if (checks.issues.length > 0) block("required_checks_failed", "Required checks are missing, stale, untrusted, failed or malformed.");
+  if (criteria.issues.length > 0) block("required_criteria_failed", "Required acceptance criteria are missing, failed, unverified or malformed.");
+  if (blockingFindings.length > 0) block("blocking_finding", "A material blocking finding remains unresolved.");
+  if (findings.some((item) => !blockingFindings.includes(item) && !advisoryFindings.includes(item))) block("invalid_finding", "A finding has an unrecognized shape or severity.");
+  const judgment = input.judgment ?? {};
+  const judgeReview = judgment.review;
+  if (judgeReview?.status === "changes_requested") block("review_changes_requested", "The focused review requested changes.");
+  if (judgeReview?.status === "invalid") block("invalid_review_response", "The focused review response is malformed.");
+  const reviewerBlockers = [...(judgeReview?.blockers ?? []), ...(judgeReview?.materialConcerns ?? [])].filter((entry) => typeof entry === "string" && entry.trim().length > 0);
+  if (reviewerBlockers.length > 0) block("review_material_concern", "The focused review reports an unresolved material concern.");
+  if (blockers.length > 0) {
+    return { policy: "candidate", policyVersion: "completion-candidate-v1", action: "block", risk: riskAssessment.risk, taskCompletionOnly: true, privilegedAuthorizationRequired: riskAssessment.privilegedAuthorizationRequired, reasons, blockingFindings, advisoryFindings, checks, criteria, riskAssessment };
+  }
+  if (riskAssessment.risk === "low" || riskAssessment.risk === "moderate") {
+    const validConfidence = judgeReview?.confidence === undefined || judgeReview?.confidence === null ||
+      (typeof judgeReview.confidence === "number" && Number.isFinite(judgeReview.confidence) && judgeReview.confidence >= 0 && judgeReview.confidence <= 1);
+    if (!validConfidence) { review("invalid_review_confidence", "Review confidence is outside 0..1; route to review."); }
+    else if (riskAssessment.risk === "moderate") {
+      if (judgeReview?.status === "pass") reasons.push("moderate_risk_focused_review_passed");
+      else review("focused_review_required", "Moderate risk needs a completed focused review with no material concerns.");
+    } else if (judgeReview?.status && judgeReview.status !== "pass") {
+      if (judgeReview.status === "unresolved") review("review_unresolved", "The review is unresolved.");
+      else review("review_required", "The review status is not a pass.");
+    }
+  } else {
+    const strict = judgment.strict;
+    const auth = judgment.authorization;
+    if (strict?.status === "changes_requested") block("strict_review_changes_requested", "Strict review requested changes.");
+    if (strict?.status === "invalid") block("invalid_strict_review", "Strict review is malformed.");
+    if (strict?.status !== "approved") review("strict_review_required", "High or critical risk requires an approved strict review.");
+    if (auth?.humanApproved !== true) review("human_authorization_required", "This risk level requires explicit human authorization for task completion.");
+    else if (auth.revisionDigest !== input.revision.diffDigest) review("stale_authorization", "Human authorization is for a different reviewed change.");
+    else if (auth.scope !== undefined && auth.scope !== "task_completion") review("authorization_scope_mismatch", "Authorization is not scoped to task completion.");
+  }
+  const action = blockers.length > 0 ? "block" : reasons.some((reason) => reason.includes("required") || reason.includes("unresolved") || reason.includes("malformed") || reason.includes("outside") || reason.includes("different") || reason.includes("not a pass")) ? "review" : (!reasons.length || reasons.every((reason) => reason.endsWith("_passed")) ? "approve" : "review");
+  return { policy: "candidate", policyVersion: "completion-candidate-v1", action, risk: riskAssessment.risk, taskCompletionOnly: true, privilegedAuthorizationRequired: riskAssessment.privilegedAuthorizationRequired, reasons: reasons.length ? reasons : ["all_required_evidence_passed"], blockingFindings, advisoryFindings, checks, criteria, riskAssessment };
+}
+
 
 
 

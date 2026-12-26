@@ -16,6 +16,7 @@ test("calibration fixture has independent synthetic labels, frozen splits and 12
   assert.equal(data.cases.filter((entry) => entry.input.split === "calibration").length, 64);
   assert.equal(data.cases.filter((entry) => entry.input.split === "held-out").length, 64);
   assert.equal(data.cases.every((entry) => Object.keys(entry)[0] === "id" && Object.keys(entry)[1] === "label"), true);
+  assert.equal(data.cases.every((entry) => entry.rules.requiredCheckIds.length === 1), true);
   assert.equal(data.cases.every((entry) => !("judgeScore" in entry)), true);
   for (const outcome of ["complete", "incomplete", "indeterminate"]) assert.ok(data.cases.some((entry) => entry.label.outcome === outcome));
 });

@@ -50,13 +50,18 @@ for (const family of FAMILIES) {
         changedFiles: family.files.map((path) => ({ path, changeType: "modify" })),
         operations: family.ops,
         declaredRisk: "low",
-        checks: [{ id: "required-tests", name: "required tests", command: ["npm", "test"], required: true, exitCode: complete ? 0 : indeterminate ? 0 : 1, skipped: false, revision: checkRevision }],
+        checks: [{ id: "required-tests", name: "required tests", command: ["npm", "test"], required: true, exitCode: complete ? 0 : indeterminate ? 0 : 1, skipped: false, revision: checkRevision, provenance: "trusted-runner", resultDigest: digest(tag + ":result") }],
+        evidence: [
+          { id: "test:unit", kind: "test", revision: checkRevision, digest: digest(tag + ":unit") },
+          { id: "artifact:review", kind: "artifact", revision, digest: digest(tag + ":review") },
+        ],
         criteria,
         findings: complete ? [{ id: "f1", severity: "advisory", material: false, code: "optional-cleanup" }] : [{ id: "f1", severity: "blocking", material: true, code: "required-behavior" }],
         judgment: { review: { status: complete ? "pass" : indeterminate ? "unresolved" : "changes_requested", confidence: complete ? (variant === "complete-held" ? 0.45 : 0.95) : 0.9, materialConcerns: complete ? [] : ["Unresolved requirement"] } },
       };
       // label comes first so consumers cannot treat judge scores as ground truth.
-      cases.push({ id, label, input });
+      const rules = { requiredCheckIds: ["required-tests"], requiredCriterionIds: ["c1", "c2"] };
+      cases.push({ id, label, rules, input });
     }
   }
 }
