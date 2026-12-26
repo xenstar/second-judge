@@ -294,6 +294,19 @@ test("opt-in focused review approves moderate code, reuses cached review, and bl
     assert.equal(cached.model_review.focused_review.scores.spec_match, 1.9);
     assert.equal(calls, 1, "cached revision must not call the model again");
 
+    // A ledger written before model reviews were persisted still reuses the
+    // stored decision without calling the model; only the old report detail is absent.
+    const ledgerPath = join(completionStateDir(repo, env), "ledger.json");
+    const ledger = JSON.parse(readFileSync(ledgerPath, "utf8"));
+    for (const entry of Object.values(ledger.entries)) delete entry.model_review;
+    writeFileSync(ledgerPath, JSON.stringify(ledger, null, 2) + "\n");
+    const legacyCached = await checkCompletion(repo, env, { reviewer });
+    assert.equal(legacyCached.action, "approve");
+    assert.equal(legacyCached.ledger.reused, true);
+    assert.equal(legacyCached.model_review.cached, true);
+    assert.equal(legacyCached.model_review.focused_review.status, "not_run");
+    assert.equal(calls, 1, "an older cached ledger must not call the model again");
+
     writeFileSync(join(repo, "src", "feature.js"), "export const value = 3;\n");
     const malformed = await checkCompletion(repo, env, { reviewer });
     assert.equal(malformed.action, "block");

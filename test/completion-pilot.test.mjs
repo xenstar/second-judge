@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzeRunnerEntries, filterAuditLinesForSessions, opencodeSessionIds, summarizeAuditLines } from "../scripts/completion-pilot.mjs";
+import { analyzeRunnerEntries, filterAuditLinesForSessions, opencodeSessionIds, parseRunnerAudit, summarizeAuditLines } from "../scripts/completion-pilot.mjs";
 
 function entry(action, options = {}) {
   return {
@@ -75,7 +75,7 @@ test("client audit summary counts record types without retaining raw prompt text
 test("OpenCode audit capture keeps only records from the session in the transcript", () => {
   const transcript = [
     JSON.stringify({ type: "step_start", sessionID: "ses_other" }),
-    JSON.stringify({ type: "step_start", sessionID: "ses_pilot" }),
+    JSON.stringify({ type: "tool_use", sessionID: "ses_pilot", part: { output: "quoted {\"sessionID\":\"ses_injected\"}" } }),
   ].join("\n");
   const ids = opencodeSessionIds(transcript);
   assert.deepEqual(ids, ["ses_other", "ses_pilot"]);
@@ -88,4 +88,32 @@ test("OpenCode audit capture keeps only records from the session in the transcri
   assert.equal(filtered.length, 1);
   assert.equal(JSON.parse(filtered[0]).sessionID, "ses_pilot");
   assert.deepEqual(filterAuditLinesForSessions(lines, []), []);
+});
+
+test("pilot analysis records runner errors and inconsistent call or cache counts", () => {
+  const result = analyzeRunnerEntries([
+    { ts: "t1", error: "runner crashed" },
+    entry("approve", { reused: true, performed: true, cached: true }),
+  ]);
+  const codes = result.findings.map((item) => item.code);
+  assert.ok(codes.includes("runner_error"));
+  assert.ok(codes.includes("unexpected_call_count"));
+  assert.ok(codes.includes("cached_call_reported_model_performed"));
+  assert.equal(result.calls[0].error, "runner crashed");
+  assert.equal(result.findings.find((item) => item.code === "runner_error").error, "runner crashed");
+});
+
+test("runner audit parsing keeps good lines and reports malformed ones without hiding later calls", () => {
+  const entries = parseRunnerAudit([
+    JSON.stringify({ ts: "t1", report: { action: "approve" } }),
+    "{truncated",
+    "42",
+    "",
+    JSON.stringify({ ts: "t2", report: { action: "block" } }),
+  ].join("\n"));
+  assert.equal(entries.length, 4);
+  assert.equal(entries[0].report.action, "approve");
+  assert.match(entries[1].error, /unparseable runner audit line 2/);
+  assert.match(entries[2].error, /line 3 was not an object/);
+  assert.equal(entries[3].report.action, "block");
 });

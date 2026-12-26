@@ -5,7 +5,7 @@
 // edits installed plugins, user config or the product repository.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -59,6 +59,20 @@ function safePrompt(repo) {
   ].join(" ");
 }
 
+export function parseRunnerAudit(text) {
+  return String(text ?? "").split(/\r?\n/).map((line, index) => {
+    if (!line.trim()) return null;
+    try {
+      const parsed = JSON.parse(line);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? parsed
+        : { error: `runner audit line ${index + 1} was not an object` };
+    } catch {
+      return { error: `unparseable runner audit line ${index + 1}` };
+    }
+  }).filter(Boolean);
+}
+
 export function analyzeRunnerEntries(entries) {
   const calls = entries.map((entry) => {
     const report = entry.report ?? {};
@@ -97,9 +111,15 @@ export function analyzeRunnerEntries(entries) {
   const third = calls[2];
   const findings = [];
   if (calls.length === 0) findings.push({ code: "no_runner_calls", message: "The client session did not invoke the runner." });
-  if (first && first.action !== "approve") findings.push({ code: "first_call_hold", message: "The complete good revision was not approved.", action: first.action, reasons: first.reasons });
+  else if (calls.length !== 3) findings.push({ code: "unexpected_call_count", message: `Expected 3 runner calls, observed ${calls.length}.`, callCount: calls.length });
+  if (calls.some((call) => call.error)) {
+    findings.push({ code: "runner_error", message: "At least one runner call failed before producing a report.", error: calls.find((call) => call.error)?.error });
+  }
+  if (first && !first.error && first.action !== "approve") findings.push({ code: "first_call_hold", message: "The complete good revision was not approved.", action: first.action, reasons: first.reasons });
   if (second && !second.reused) findings.push({ code: "second_call_not_cached", message: "The identical repeat did not reuse the stored result.", action: second.action });
   if (third && third.action !== "block") findings.push({ code: "bad_revision_not_blocked", message: "The semantic-failing revision was not blocked.", action: third.action, reasons: third.reasons });
+  if (calls.some((call) => call.reused && call.model_performed)) findings.push({ code: "cached_call_reported_model_performed", message: "A reused runner result reported a fresh model call." });
+  if (calls.some((call) => !call.reused && call.model_cached)) findings.push({ code: "fresh_call_reported_model_cached", message: "A non-reused runner result reported a cached model review." });
   if (calls.some((call) => call.malformed)) findings.push({ code: "malformed_model_answer", message: "A malformed model answer was observed and failed closed." });
   if (calls.some((call) => call.unavailable_reason)) findings.push({ code: "model_unavailable", message: "The model review path was unavailable during at least one call." });
   const statusOf = (call) => call?.focused_status;
@@ -139,7 +159,17 @@ export function analyzeRunnerEntries(entries) {
 
 export function opencodeSessionIds(transcript) {
   const ids = new Set();
-  for (const match of String(transcript ?? "").matchAll(/"sessionID"\s*:\s*"(ses_[^"]+)"/g)) ids.add(match[1]);
+  for (const line of String(transcript ?? "").split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      const event = JSON.parse(line);
+      // Only the top-level event session identifies the client session. Nested
+      // tool output may quote another session ID and must not widen the filter.
+      if (typeof event.sessionID === "string" && event.sessionID.startsWith("ses_")) ids.add(event.sessionID);
+    } catch {
+      // Non-JSON lines cannot identify a session.
+    }
+  }
   return [...ids];
 }
 
@@ -261,6 +291,7 @@ function main() {
     process.exit(args.help ? 0 : 2);
   }
   const client = String(args.client).toLowerCase();
+  if (!existsSync(distIndex) || !existsSync(distRunner)) throw new Error("Build the project first: npm run build");
   const outDir = resolve(String(args.out));
   if (existsSync(outDir)) throw new Error("Pilot --out directory already exists: " + outDir);
   mkdirSync(outDir, { recursive: true });
@@ -274,9 +305,7 @@ function main() {
   write(join(outDir, "transcript.jsonl"), result.stdout ?? "");
   write(join(outDir, "stderr.log"), result.stderr ?? "");
   const runnerAuditPath = join(setup.pilotDir, "runner-audit.jsonl");
-  const runnerEntries = existsSync(runnerAuditPath)
-    ? readFileSync(runnerAuditPath, "utf8").split(/\r?\n/).filter(Boolean).map((line) => JSON.parse(line))
-    : [];
+  const runnerEntries = existsSync(runnerAuditPath) ? parseRunnerAudit(readFileSync(runnerAuditPath, "utf8")) : [];
   const codexAuditPath = join(codexGateHome, "secondjudge-audit.jsonl");
   const codexLines = existsSync(codexAuditPath) ? readFileSync(codexAuditPath, "utf8").split(/\r?\n/).filter(Boolean) : [];
   const opencodeAfterLines = existsSync(opencodeAuditPath) ? readFileSync(opencodeAuditPath, "utf8").split(/\r?\n/) : [];
