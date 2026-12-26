@@ -61,6 +61,8 @@ Installed client files were not touched during the pilot: the OpenCode Second Ju
 | F4. Early parallel pilot capture mixed OpenCode audit records from another concurrent session. | Codex `sj-pilot-codex-3` showed OpenCode records from a different session; the audit file is shared. | Harness now extracts only top-level OpenCode session IDs from transcript events and filters audit lines by that ID; nested tool output cannot widen the filter. Final pilot capture is clean and recorded 0 unrelated records. |
 | F5. Runner-audit parsing could crash the report on a partial JSON line, and unexpected call counts or inconsistent cache flags were not findings. | Harness code review found bare `JSON.parse` over the audit file and no analysis checks for runner errors, call count or cache flags. | Added tolerant JSONL parsing that preserves malformed lines as findings, plus findings for runner errors, call counts other than three, and inconsistent reuse/model-call flags. Two unit tests added. Fixed. |
 | F6. The pilot prompt embedded an unquoted absolute repository path in the runner command, which would break when `--out` contains spaces. | Harness review found the prompt built `node .pilot/runner-call.mjs <absolute path>`. | The prompt now uses `node .pilot/runner-call.mjs` from the repository root; the call script defaults to `process.cwd()`. Prompt and setup tests added, including creation of the disposable repo, private policy and runner script. Fixed. |
+| F7. The harness main path and client error paths had no executable coverage. | Review noted the script only ran through real clients and had no tests for timeout, missing runner calls, argument validation or output-directory errors. | Extracted injectable `runPilot(argv, deps)` while keeping the CLI entry. Tests now run a fake OpenCode client end to end (artifacts, session filtering, summary logging), simulate a SIGTERM/ETIMEDOUT client with no runner calls, and cover help, missing arguments, unsupported client and existing output directory. Fixed. |
+| F8. A corrupted cached model-review object could pass the old shallow shape check and reach report builders. | Review identified stored model review validation only checked top-level fields and the semantic array type, not its entries. | Stored model reviews are now validated field by field, including every focused score and semantic criterion. A corrupted ledger test proves the cached decision still reuses safely with the legacy `not_run` detail; additional tests cover semantic confidence capped by reported confidence and out-of-range score/confidence answers. Fixed. |
 
 No false approval, malformed answer, unavailable model call or retry exhaustion occurred in the final pilots. Earlier pilot runs did expose false holds (F1 and F3) and were corrected or recorded as calibration risk.
 
@@ -89,7 +91,7 @@ npm test
 ```
 
 - Build and typecheck passed.
-- Completion and pilot group: 50/50 passed after the score, cache, harness hardening and migration-compatibility changes.
+- Completion and pilot group: 53/53 passed after the score, cache, harness error-path, stored-report validation and migration-compatibility tests.
 - Full `npm test`: 568 passed, 4 failed. All four failures are `test/bench-classeval.test.mjs` reporting the same pinned ClassEval dataset SHA-256 mismatch (got `e87082e4...`, expected `50a1ac0e...`), unrelated to the completion runner changes.
 
 ## Artifacts

@@ -307,6 +307,17 @@ test("opt-in focused review approves moderate code, reuses cached review, and bl
     assert.equal(legacyCached.model_review.focused_review.status, "not_run");
     assert.equal(calls, 1, "an older cached ledger must not call the model again");
 
+    // Corrupted stored report data is ignored rather than crashing the cached run.
+    const damagedLedger = JSON.parse(readFileSync(ledgerPath, "utf8"));
+    for (const entry of Object.values(damagedLedger.entries)) entry.model_review = { enabled: true, focused_review: null, semantic_criteria: [null] };
+    writeFileSync(ledgerPath, JSON.stringify(damagedLedger, null, 2) + "\n");
+    const damagedCached = await checkCompletion(repo, env, { reviewer });
+    assert.equal(damagedCached.action, "approve");
+    assert.equal(damagedCached.ledger.reused, true);
+    assert.equal(damagedCached.model_review.cached, true);
+    assert.equal(damagedCached.model_review.focused_review.status, "not_run");
+    assert.equal(calls, 1, "a corrupted cached report must not call the model again");
+
     writeFileSync(join(repo, "src", "feature.js"), "export const value = 3;\n");
     const malformed = await checkCompletion(repo, env, { reviewer });
     assert.equal(malformed.action, "block");
@@ -421,7 +432,17 @@ test("semantic criteria use bounded diff evidence and pass, fail, unresolved or 
     assert.equal(malformed.model_review.semantic_criteria[0].verdict, "invalid");
     assert.ok(malformed.criteria.issues.some((issue) => issue.criterionId === "c2" && issue.code === "invalid_criterion_response"));
     assert.match(malformed.next_actions.join(" "), /malformed or incomplete/i);
-    assert.equal(seen.length, 5);
+
+    // A high selected-label probability cannot override a lower reported confidence.
+    init(repo, policyPath, semanticPolicy, true, env);
+    writeFileSync(join(repo, "docs", "guide.md"), "Install with a capped confidence answer.\n");
+    responses.push({ criterion_c2: { ...passChoice("pass", 0.95), confidence: 0.5 } });
+    const capped = await checkCompletion(repo, env, { reviewer });
+    assert.equal(capped.action, "block");
+    assert.equal(capped.model_review.semantic_criteria[0].verdict, "unresolved");
+    assert.equal(capped.model_review.semantic_criteria[0].confidence, 0.5);
+    assert.match(capped.model_review.semantic_criteria[0].reason, /below the required minimum 0.7/i);
+    assert.equal(seen.length, 6);
   });
 });
 
@@ -534,5 +555,22 @@ test("focused review rejects contradictory score distributions, missing confiden
     assert.equal(boundarySpec.model_review.focused_review.status, "changes_requested");
     assert.equal(boundarySpec.model_review.focused_review.scores.spec_match, 0.5);
     assert.match(boundarySpec.next_actions.join(" "), /does not accomplish|missed required detail/i);
+
+    // Out-of-range score and confidence values are malformed, never rounded or clamped.
+    init(repo, policyPath, focusedPolicy, true, env);
+    writeFileSync(join(repo, "src", "feature.js"), "export const value = 15;\n");
+    responses.push({ ...good, focused_correctness: scoreAnswer(2.01, 0.9) });
+    const scoreBound = await checkCompletion(repo, env, { reviewer });
+    assert.equal(scoreBound.action, "block");
+    assert.equal(scoreBound.model_review.focused_review.status, "invalid");
+    assert.equal(scoreBound.model_review.focused_review.scores.correctness, null);
+
+    init(repo, policyPath, focusedPolicy, true, env);
+    writeFileSync(join(repo, "src", "feature.js"), "export const value = 16;\n");
+    responses.push({ ...good, focused_spec_match: scoreAnswer(1.9, 1.1, { 0: 0.02, 1: 0.06, 2: 0.92 }) });
+    const confidenceBound = await checkCompletion(repo, env, { reviewer });
+    assert.equal(confidenceBound.action, "block");
+    assert.equal(confidenceBound.model_review.focused_review.status, "invalid");
+    assert.equal(confidenceBound.model_review.focused_review.scores.spec_match, null);
   });
 });

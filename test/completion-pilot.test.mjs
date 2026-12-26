@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { analyzeRunnerEntries, filterAuditLinesForSessions, initializePilot, opencodeSessionIds, parseRunnerAudit, safePrompt, summarizeAuditLines } from "../scripts/completion-pilot.mjs";
+import { analyzeRunnerEntries, filterAuditLinesForSessions, initializePilot, opencodeSessionIds, parseRunnerAudit, runPilot, safePrompt, summarizeAuditLines } from "../scripts/completion-pilot.mjs";
 
 function entry(action, options = {}) {
   return {
@@ -144,6 +144,94 @@ test("pilot setup creates a disposable repo with a private policy and defaults t
     const callScript = readFileSync(join(setup.repo, ".pilot", "runner-call.mjs"), "utf8");
     assert.match(callScript, /process\.argv\[2\] \|\| process\.cwd\(\)/);
     assert.equal(existsSync(join(setup.home)), true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("runPilot executes a client, writes artifacts and filters OpenCode audit records to the pilot session", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sj-pilot-run-"));
+  const out = join(dir, "out");
+  const home = join(dir, "home");
+  const auditDir = join(home, ".config", "opencode");
+  mkdirSync(auditDir, { recursive: true });
+  const auditPath = join(auditDir, "secondjudge-audit.jsonl");
+  const logs = [];
+  try {
+    const fakeRun = (client, repo) => {
+      const entries = [
+        entry("approve"),
+        entry("approve", { reused: true, performed: false, cached: true }),
+        entry("block", { semantic: [{ criterion_id: "c2", verdict: "fail", confidence: 1 }] }),
+      ];
+      writeFileSync(join(repo, ".pilot", "runner-audit.jsonl"), entries.map((item) => JSON.stringify(item)).join("\n") + "\n");
+      appendFileSync(auditPath, JSON.stringify({ type: "judge_call", sessionID: "ses_unrelated" }) + "\n");
+      appendFileSync(auditPath, JSON.stringify({ type: "judge_call", sessionID: "ses_pilot" }) + "\n");
+      appendFileSync(auditPath, JSON.stringify({ type: "judge_result", accepted: false, sessionID: "ses_pilot" }) + "\n");
+      return {
+        status: 0,
+        signal: null,
+        stdout: JSON.stringify({ type: "tool", sessionID: "ses_pilot", part: { output: "quoted {\"sessionID\":\"ses_unrelated\"}" } }) + "\n",
+        stderr: "",
+      };
+    };
+    const result = runPilot(["--client", "opencode", "--out", out], {
+      runClient: fakeRun,
+      env: { ...process.env, USERPROFILE: home },
+      log: (line) => logs.push(line),
+    });
+    assert.equal(result.exitCode, 0);
+    assert.equal(result.summary.client, "opencode");
+    assert.equal(result.summary.exitStatus, 0);
+    assert.equal(result.summary.runner.callCount, 3);
+    assert.equal(result.summary.runner.modelCalls, 2);
+    assert.equal(result.summary.runner.cachedReuses, 1);
+    assert.deepEqual(result.summary.runner.findings, []);
+    assert.deepEqual(result.summary.clientAudit.opencodeSessions, ["ses_pilot"]);
+    assert.equal(result.summary.clientAudit.opencodeNew.count, 2);
+    assert.equal(result.summary.clientAudit.opencodeNew.types.judge_call, 1);
+    assert.equal(existsSync(join(out, "pilot-summary.json")), true);
+    assert.equal(existsSync(join(out, "transcript.jsonl")), true);
+    assert.equal(logs.length, 1);
+    assert.equal(JSON.parse(logs[0]).runner.callCount, 3);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("runPilot records a client timeout without crashing and treats missing runner calls as a finding", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sj-pilot-timeout-"));
+  const out = join(dir, "out");
+  try {
+    const result = runPilot(["--client", "opencode", "--out", out], {
+      runClient: () => ({ status: null, signal: "SIGTERM", error: new Error("ETIMEDOUT"), stdout: "", stderr: "client timed out\n" }),
+      env: { ...process.env, USERPROFILE: dir },
+      log: () => {},
+    });
+    assert.equal(result.exitCode, 0);
+    assert.equal(result.summary.exitStatus, null);
+    assert.equal(result.summary.signal, "SIGTERM");
+    assert.match(result.summary.spawnError, /ETIMEDOUT/);
+    assert.equal(result.summary.runner.callCount, 0);
+    assert.ok(result.summary.runner.findings.some((item) => item.code === "no_runner_calls"));
+    assert.match(readFileSync(join(out, "stderr.log"), "utf8"), /client timed out/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("runPilot CLI validation returns usage or rejects unsupported clients and existing output directories", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sj-pilot-args-"));
+  try {
+    const messages = [];
+    assert.equal(runPilot(["--help"], { log: (line) => messages.push(line) }).exitCode, 0);
+    assert.equal(runPilot([], { log: (line) => messages.push(line) }).exitCode, 2);
+    assert.match(messages[0], /Usage: node scripts\/completion-pilot\.mjs/);
+    assert.throws(() => runPilot(["--client", "bogus", "--out", join(dir, "bad")]), /Unsupported --client/);
+    assert.equal(existsSync(join(dir, "bad")), false);
+    const existing = join(dir, "existing");
+    mkdirSync(existing);
+    assert.throws(() => runPilot(["--client", "opencode", "--out", existing]), /already exists/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

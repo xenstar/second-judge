@@ -283,25 +283,28 @@ function runClient(client, repo, outDir, env, model) {
   throw new Error("Unsupported --client: " + client);
 }
 
-function main() {
-  const args = parseArgs(process.argv.slice(2));
+export function runPilot(argv, deps = {}) {
+  const args = parseArgs(argv);
+  const log = deps.log ?? console.log;
+  const env = deps.env ?? process.env;
+  const run = deps.runClient ?? runClient;
   if (args.help || !args.client || !args.out) {
-    console.log("Usage: node scripts/completion-pilot.mjs --client codex|opencode --out <new-temp-dir> [--model <id>]");
-    process.exit(args.help ? 0 : 2);
+    log("Usage: node scripts/completion-pilot.mjs --client codex|opencode --out <new-temp-dir> [--model <id>]");
+    return { exitCode: args.help ? 0 : 2, summary: null, outDir: null };
   }
   const client = String(args.client).toLowerCase();
+  if (client !== "codex" && client !== "opencode") throw new Error("Unsupported --client: " + client);
   if (!existsSync(distIndex) || !existsSync(distRunner)) throw new Error("Build the project first: npm run build");
   const outDir = resolve(String(args.out));
   if (existsSync(outDir)) throw new Error("Pilot --out directory already exists: " + outDir);
   mkdirSync(outDir, { recursive: true });
-  if (client !== "codex" && client !== "opencode") throw new Error("Unsupported --client: " + client);
   const setup = initializePilot(outDir, client);
-  const opencodeAuditPath = join(process.env.USERPROFILE ?? "", ".config", "opencode", "secondjudge-audit.jsonl");
+  const opencodeAuditPath = join(env.USERPROFILE ?? "", ".config", "opencode", "secondjudge-audit.jsonl");
   const opencodeBefore = existsSync(opencodeAuditPath) ? readFileSync(opencodeAuditPath, "utf8").split(/\r?\n/).length : 0;
   const codexGateHome = join(outDir, "codex-gate-home");
   mkdirSync(codexGateHome, { recursive: true });
   const childEnv = { ...setup.env, SECONDJUDGE_GATE_HOME: codexGateHome };
-  const result = runClient(client, setup.repo, outDir, childEnv, args.model ? String(args.model) : undefined);
+  const result = run(client, setup.repo, outDir, childEnv, args.model ? String(args.model) : undefined);
   write(join(outDir, "transcript.jsonl"), result.stdout ?? "");
   write(join(outDir, "stderr.log"), result.stderr ?? "");
   const runnerAuditPath = join(setup.pilotDir, "runner-audit.jsonl");
@@ -332,14 +335,20 @@ function main() {
     },
   };
   write(join(outDir, "pilot-summary.json"), JSON.stringify(summary, null, 2) + "\n");
-  console.log(JSON.stringify(summary, null, 2));
+  log(JSON.stringify(summary, null, 2));
+  return { exitCode: 0, summary, outDir };
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+function main() {
   try {
-    main();
+    const result = runPilot(process.argv.slice(2));
+    if (result.exitCode !== 0) process.exitCode = result.exitCode;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exit(1);
   }
+}
+
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  main();
 }

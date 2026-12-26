@@ -550,12 +550,39 @@ function evaluateSemanticAnswers(
   return { reports, updates };
 }
 
+const storedFocusedReviewSchema = z.object({
+  enabled: z.boolean(),
+  requested: z.boolean(),
+  status: z.enum(["pass", "changes_requested", "unresolved", "invalid", "not_run"]),
+  confidence: z.number().nullable(),
+  scores: z.object({
+    correctness: z.number().nullable(),
+    spec_match: z.number().nullable(),
+    test_gap: z.number().nullable(),
+    confidence: z.number().nullable(),
+  }).nullable(),
+  blockers: z.array(z.string()),
+});
+const storedSemanticCriterionSchema = z.object({
+  criterion_id: z.string(),
+  verdict: z.enum(["pass", "fail", "unresolved", "invalid", "not_run"]),
+  confidence: z.number().nullable(),
+  reason: z.string(),
+});
+const storedModelReviewSchema = z.object({
+  enabled: z.boolean(),
+  model: z.string().nullable(),
+  performed: z.boolean(),
+  cached: z.boolean(),
+  min_confidence: z.number(),
+  focused_review: storedFocusedReviewSchema,
+  semantic_criteria: z.array(storedSemanticCriterionSchema),
+  unavailable_reason: z.string().optional(),
+});
+
 function storedModelReview(value: unknown): ModelReviewReport | null {
-  if (!isObject(value) || typeof value.enabled !== "boolean") return null;
-  if (!(typeof value.model === "string" || value.model === null)) return null;
-  if (typeof value.performed !== "boolean" || typeof value.cached !== "boolean" || typeof value.min_confidence !== "number") return null;
-  if (!isObject(value.focused_review) || !Array.isArray(value.semantic_criteria)) return null;
-  return value as unknown as ModelReviewReport;
+  const parsed = storedModelReviewSchema.safeParse(value);
+  return parsed.success ? parsed.data as ModelReviewReport : null;
 }
 
 function safeModelError(error: unknown): string {
