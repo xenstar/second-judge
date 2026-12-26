@@ -508,5 +508,31 @@ test("focused review rejects contradictory score distributions, missing confiden
     assert.equal(middle.model_review.focused_review.status, "unresolved");
     assert.equal(middle.model_review.focused_review.scores.correctness, 1);
     assert.match(middle.next_actions.join(" "), /correctness 1/i);
+
+    // Exact pass boundaries: correctness/spec-match 1.5 and test-gap 0.5 with
+    // confidence equal to the 0.7 minimum must approve.
+    init(repo, policyPath, focusedPolicy, true, env);
+    writeFileSync(join(repo, "src", "feature.js"), "export const value = 13;\n");
+    responses.push({
+      focused_correctness: scoreAnswer(1.5, 0.7, { 0: 0, 1: 0.5, 2: 0.5 }),
+      focused_spec_match: scoreAnswer(1.5, 0.7, { 0: 0, 1: 0.5, 2: 0.5 }),
+      focused_test_gap: scoreAnswer(0.5, 0.7, { 0: 0.5, 1: 0.5, 2: 0 }),
+    });
+    const boundaryPass = await checkCompletion(repo, env, { reviewer });
+    assert.equal(boundaryPass.action, "approve");
+    assert.equal(boundaryPass.model_review.focused_review.status, "pass");
+    assert.equal(boundaryPass.model_review.focused_review.confidence, 0.7);
+    assert.equal(boundaryPass.model_review.focused_review.scores.spec_match, 1.5);
+    assert.equal(boundaryPass.model_review.focused_review.scores.test_gap, 0.5);
+
+    // Spec-match 0.5 is in the middle band and requests changes.
+    init(repo, policyPath, focusedPolicy, true, env);
+    writeFileSync(join(repo, "src", "feature.js"), "export const value = 14;\n");
+    responses.push({ ...good, focused_spec_match: scoreAnswer(0.5, 0.9, { 0: 0.5, 1: 0.5, 2: 0 }) });
+    const boundarySpec = await checkCompletion(repo, env, { reviewer });
+    assert.equal(boundarySpec.action, "block");
+    assert.equal(boundarySpec.model_review.focused_review.status, "changes_requested");
+    assert.equal(boundarySpec.model_review.focused_review.scores.spec_match, 0.5);
+    assert.match(boundarySpec.next_actions.join(" "), /does not accomplish|missed required detail/i);
   });
 });
