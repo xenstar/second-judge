@@ -302,4 +302,109 @@ export function bindRequiredChecks(input: {
   }
   return { ok: issues.length === 0 && ids.length > 0, bound, issues };
 }
+export interface CompletionRequirement {
+  id: string;
+  text?: string;
+}
+
+export interface CompletionEvidence {
+  id: string;
+  kind: "test" | "artifact" | "diff" | "document" | "unknown";
+  revision: CompletionRevision;
+  digest?: string;
+  /** Only compact sanitized excerpts are passed here; never raw secrets. */
+  text?: string;
+  truncated?: boolean;
+  invalid?: boolean;
+}
+
+export interface CompletionCriterion {
+  id: string;
+  requirementId: string;
+  text?: string;
+  required?: boolean;
+  method: "deterministic" | "judgment";
+  status: "pass" | "fail" | "not_applicable" | "unknown" | "invalid";
+  evidenceIds: string[];
+  applicabilityReason?: string;
+}
+
+export interface CriterionResult {
+  id: string;
+  requirementId?: string;
+  status: "pass" | "fail" | "unknown" | "not_applicable";
+  evidenceIds: string[];
+  reason: string;
+}
+
+export interface CriterionIssue {
+  criterionId: string;
+  code: string;
+  message: string;
+}
+
+/** Verify every required criterion against current, non-truncated evidence. */
+export function evaluateCriteria(input: {
+  requirements: CompletionRequirement[];
+  criteria: CompletionCriterion[];
+  evidence: CompletionEvidence[];
+  revision: CompletionRevision;
+  requiredCriterionIds?: string[];
+  allowInapplicable?: string[];
+}): { ok: boolean; results: CriterionResult[]; issues: CriterionIssue[] } {
+  const requirementIds = new Set(input.requirements.map((item) => item.id));
+  const evidenceById = new Map(input.evidence.map((item) => [item.id, item]));
+  const requiredIds = new Set(input.requiredCriterionIds ?? input.criteria.filter((item) => item.required !== false).map((item) => item.id));
+  const allowedInapplicable = new Set(input.allowInapplicable ?? []);
+  const issues: CriterionIssue[] = [];
+  const results: CriterionResult[] = [];
+  const seen = new Set<string>();
+  const issue = (criterionId: string, code: string, message: string) => issues.push({ criterionId, code, message });
+
+  for (const criterion of input.criteria) {
+    if (seen.has(criterion.id)) issue(criterion.id, "duplicate_criterion", "More than one result exists for this criterion id.");
+    seen.add(criterion.id);
+  }
+  for (const id of requiredIds) {
+    if (!input.criteria.some((item) => item.id === id)) issue(id, "missing_required_criterion", "A required acceptance criterion has no result.");
+  }
+  for (const requirement of input.requirements) {
+    if (!input.criteria.some((item) => item.requirementId === requirement.id)) {
+      issue(requirement.id, "uncovered_requirement", "No criterion is mapped to this requirement.");
+    }
+  }
+  for (const criterion of input.criteria) {
+    if (!requirementIds.has(criterion.requirementId)) issue(criterion.id, "unknown_requirement", "The criterion maps to an unknown requirement.");
+    if (criterion.status === "invalid") issue(criterion.id, "invalid_criterion_response", "The criterion result is malformed.");
+    if (!Array.isArray(criterion.evidenceIds) || criterion.evidenceIds.length === 0) {
+      issue(criterion.id, "missing_evidence_reference", "The criterion cites no evidence.");
+    }
+    const cited: CompletionEvidence[] = [];
+    for (const evidenceId of criterion.evidenceIds ?? []) {
+      const item = evidenceById.get(evidenceId);
+      if (!item) { issue(criterion.id, "unknown_evidence", "The cited evidence does not exist."); continue; }
+      if (item.invalid === true) issue(criterion.id, "invalid_evidence", "The cited evidence is malformed.");
+      if (!sameRevision(item.revision, input.revision)) issue(criterion.id, "stale_evidence", "The cited evidence belongs to a different revision.");
+      if (item.truncated === true) issue(criterion.id, "truncated_evidence", "The cited evidence is incomplete.");
+      cited.push(item);
+    }
+    let status: CriterionResult["status"] = criterion.status === "not_applicable" ? "not_applicable" : criterion.status === "pass" ? "pass" : criterion.status === "fail" ? "fail" : "unknown";
+    if (status === "not_applicable") {
+      if (!requiredIds.has(criterion.id)) { /* optional criteria may be inapplicable */ }
+      else if (!allowedInapplicable.has(criterion.id)) { issue(criterion.id, "inapplicable_required_criterion", "Trusted rules do not permit this required criterion to be inapplicable."); status = "unknown"; }
+      else if (!criterion.applicabilityReason?.trim()) { issue(criterion.id, "missing_applicability_reason", "An inapplicable criterion needs an explicit reason."); status = "unknown"; }
+    }
+    if (requiredIds.has(criterion.id) && status !== "pass" && status !== "not_applicable") {
+      if (status === "fail") issue(criterion.id, "criterion_failed", "A required acceptance criterion failed.");
+      else if (criterion.status !== "unknown") issue(criterion.id, "criterion_unverified", "A required acceptance criterion is unverified.");
+    }
+    if (status === "pass" && cited.length === 0) status = "unknown";
+    if (status === "pass" && cited.some((item) => item.truncated || item.invalid || !sameRevision(item.revision, input.revision))) status = "unknown";
+    results.push({ id: criterion.id, requirementId: criterion.requirementId, status, evidenceIds: [...criterion.evidenceIds ?? []], reason: status === "pass" ? "Supported by current cited evidence." : status === "fail" ? "The criterion failed." : status === "not_applicable" ? "Permitted inapplicability with reason." : "Evidence is missing, stale or does not establish the criterion." });
+  }
+  if (input.requirements.length === 0) issue("requirements", "missing_requirements", "At least one requirement is required.");
+  if (requiredIds.size === 0) issue("criteria", "missing_required_criteria", "Trusted rules must identify at least one required criterion.");
+  return { ok: issues.length === 0 && results.some((item) => item.status === "pass" || item.status === "not_applicable"), results, issues };
+}
+
 
