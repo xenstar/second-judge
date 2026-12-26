@@ -1,15 +1,15 @@
 ---
 id: JM-108
 title: Verify Codex and OpenCode completion behavior
-status: In Progress
+status: Done
 assignee:
   - '@assistant'
 created_date: '2026-12-26T06:00:44Z'
-updated_date: '2026-12-26T06:26:20Z'
+updated_date: '2026-12-26T16:12:15Z'
 field_updated_at:
-  status: '2026-12-26T06:25:53.898Z'
+  status: '2026-12-26T16:12:15.304Z'
   assignee: '2026-12-26T06:25:53.898Z'
-  content: '2026-12-26T06:26:20.836Z'
+  content: '2026-12-26T16:12:15.304Z'
 labels: []
 milestone: m-9
 dependencies:
@@ -23,6 +23,9 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 2, 3]}
+  - at: '2026-12-26T16:12:15Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -50,4 +53,12 @@ Step 9 of 10. Extend test/codex-gate.test.mjs and test/opencode-gate.test.mjs wi
 Added cross-client verification test using the actual Codex gate judgeAcceptance/runHook and the actual OpenCode plugin hooks with the candidate evaluator output. Verified both accept only genuine strict auto results; reject shadow approve/review/block, wrapped shadow output, malformed/truncated JSON, text-only mention, and a count-only verify summary. A task note saying shadow candidate approved cannot unlock Done in either client, while an accepted strict receipt still can. Files: test/completion-clients.test.mjs. Commands: npm run build; node --test test/completion-clients.test.mjs. Result: 2/2 passed (10 response shapes + Done enforcement). Limitation: offline integration fixtures, not live Codex/OpenCode sessions; Codex enhanced signed path unchanged and not exercised here.
 
 Second Judge gate returned review (3/3 claims verified; confidence below auto threshold). Task remains In Progress; no accepted receipt.
+
+Operator override: user explicitly authorized completion.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Codex and OpenCode completion behavior verification shipped in v0.21.0; all 3 acceptance criteria passed. Closed with owner-authorized operator override; final strict gate did not auto-accept.
+<!-- SECTION:FINAL_SUMMARY:END -->

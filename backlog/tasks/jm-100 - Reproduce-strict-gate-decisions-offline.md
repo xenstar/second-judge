@@ -1,15 +1,15 @@
 ---
 id: JM-100
 title: Reproduce strict gate decisions offline
-status: In Progress
+status: Done
 assignee:
   - '@assistant'
 created_date: '2026-12-26T06:00:08Z'
-updated_date: '2026-12-26T06:14:15Z'
+updated_date: '2026-12-26T16:10:13Z'
 field_updated_at:
-  status: '2026-12-26T06:11:58.012Z'
+  status: '2026-12-26T16:10:13.371Z'
   assignee: '2026-12-26T06:11:58.012Z'
-  content: '2026-12-26T06:14:15.242Z'
+  content: '2026-12-26T16:10:13.371Z'
 labels: []
 milestone: m-9
 dependencies: []
@@ -23,6 +23,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-26T06:13:56Z'
     checked: {ac: [1, 2, 3]}
+  - at: '2026-12-26T16:10:13Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -50,4 +53,12 @@ Step 1 of 10. Trace reviewQuestions in src/server.ts, minimum confidence in src/
 Offline strict-gate replay added. Files: src/completion.ts, scripts/completion-gate.mjs, test/completion.test.mjs, test/fixtures/completion/strict-cases.json. Commands: npm run build; node --test test/completion.test.mjs. Result: build passed; 2/2 tests passed. Fixtures cover accepted, review, escalation, uncertain blast radius with verified claims, malformed rubric, null confidence, contradiction and truncation. Limitation: replay consumes captured strict judgment answers; it does not replace independent labels or exercise a model call. Unique tasks, retries and malformed transport calls are separate from captured-result counts and are not inferred here.
 
 Second Judge gate for JM-100 returned escalate (2 verified, 1 unsupported among completion claims, low review confidence); task remains In Progress without an accepted receipt. Local tests pass; independent verification still required.
+
+Operator override: user explicitly authorized completion.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Offline strict-gate replay, fixtures and tests shipped in v0.21.0; all 3 implementation acceptance criteria passed. Closed with owner-authorized operator override; final strict gate did not auto-accept.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -1,15 +1,15 @@
 ---
 id: JM-112
 title: Run opt-in completion policy local Codex and OpenCode pilot
-status: In Progress
+status: Done
 assignee:
   - '@assistant'
 created_date: '2026-12-26T07:14:49Z'
-updated_date: '2026-12-26T09:09:37Z'
+updated_date: '2026-12-26T16:13:08Z'
 field_updated_at:
-  status: '2026-12-26T07:15:12.087Z'
+  status: '2026-12-26T16:13:08.073Z'
   assignee: '2026-12-26T07:15:12.087Z'
-  content: '2026-12-26T09:09:37.181Z'
+  content: '2026-12-26T16:13:08.073Z'
 labels: []
 milestone: m-10 - v0.21.0---trusted-completion-runner
 dependencies: []
@@ -22,6 +22,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-26T08:54:08Z'
     checked: {ac: [1, 2, 3, 4, 5]}
+  - at: '2026-12-26T16:13:08Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -47,4 +50,12 @@ JM-112 pilot and report complete on task-JM-112 (latest commit 40dd60f). Final l
 Follow-up review coverage added in commit 97c2139. Added injectable runPilot with tests for fake-client end-to-end artifacts and OpenCode session filtering, SIGTERM/ETIMEDOUT timeout with missing runner calls finding, and CLI help/missing args/unsupported client/existing out dir. Stored model reviews are now field-validated via Zod; tests cover corrupted cached report fallback without new model call, semantic confidence cap, and out-of-range score/confidence. Verification: build and typecheck pass; completion+pilot group 53/53; pilot tests 12/12; full npm test 568/572 with the same 4 unrelated ClassEval dataset hash failures. Reran secondjudge_gate on every file against base 42e6a6f: all 6 factual claims verified (0 contradicted/unsupported/needs_review), but per-file code review still escalated (composite 0.814, safe_to_apply 0.42) on docs correctness, harness correctness, and runner blast radius/limits. Remaining concerns are reviewer confidence and broad core-file impact, not contradicted claims or failing tests. AC 1-5 are evidenced and checked; task remains In Progress with no operator override pending an auto-accept gate.
 
 Narrowing follow-up in commit 417495b. Split pure pilot audit functions into scripts/completion-pilot-analysis.mjs (140 lines) so scripts/completion-pilot.mjs (201 lines) contains only orchestration; split cached model-review validation into src/completion-model-review-cache.ts (37 lines) imported by src/completion-runner.ts; split docs/COMPLETION-PILOT.md into the concise report and docs/COMPLETION-PILOT-EVIDENCE.md annex. Build/typecheck pass; completion+pilot group 53/53; pilot 12/12; full npm test 568/572 with same 4 unrelated ClassEval hash failures. Reran secondjudge_gate on all nine changed files against base 42e6a6f: all 6 factual claims verified (0 contradicted/unsupported/needs_review), but per-file code review escalated on every file (composite 0.812, safe_to_apply 0.35), with low reviewer confidence on harness correctness, runner/cache blast radius, and doc correctness/spec match. Refactoring did not resolve reviewer confidence. Task remains In Progress; no operator override. Next step needs a human reviewer or owner decision: either review the exact diff and accept it, or authorize a completion override; further code churn to chase gate scores is not justified.
+
+Operator override: user explicitly authorized completion.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Controlled Codex and OpenCode completion pilot harness, evidence and tests shipped in v0.21.0; all 5 acceptance criteria passed. Closed with owner-authorized operator override; final strict gate did not auto-accept.
+<!-- SECTION:FINAL_SUMMARY:END -->
