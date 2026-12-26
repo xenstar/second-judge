@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0
+
+### Added
+
+- Added opt-in shadow evaluation logs for Codex and OpenCode: `completion shadow`, `completion shadow-report`, and `completion shadow-feedback` run the advisory completion runner after strict gate results only when explicitly enabled, record sanitized comparison and error data in the private audit log, and support a bounded review window with human feedback (JM-114).
+
 ## 0.20.4
 
 ### Fixed
