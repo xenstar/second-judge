@@ -30,47 +30,43 @@
 
 <br/>
 
-Boost your AI agent's judgment so it makes better decisions and delivers work you can trust. Bring your own decision model (Jev, Gemini, Perplexity…), feed it text, images, PDFs and more, and get fast, low-cost checks.
+**Check what your coding agent means by “done.”**
 
-Works with **Claude Code · Codex · Grok Build (formerly Cursor) · OpenCode · Gemini CLI · Cline · any MCP client**.
+Second Judge is an MCP server that gives your coding agent a second opinion. A separate model checks the claims you send against the evidence you provide. You get a verdict for each claim, so you can ask for the exact test that's missing.
 
-The core is 13 typed MCP tools. Optional hooks, completion gates, a trusted completion runner, shadow evaluation, and private evidence workflows let you strengthen the loop for Claude Code, Codex, OpenCode, and other harnesses without changing the core contract.
+[Set up your agent](#-quick-start) · [Browse the 13 tools](#-the-13-tools)
+
+### Try one check
+
+After connecting Second Judge, paste this into Claude Code, Codex or OpenCode.
+
+> Use secondjudge_verify to check these two claims separately. The CSV export includes column headers. It also preserves names containing commas. The only test output is “PASS export includes column headers.” Tell me what the evidence supports and suggest a test for any gap.
+
+**Expected interpretation**
+
+- **Headers verified.** The passing test covers the first claim.
+- **Commas unsupported.** Export a customer named `Lee, Sam`. Parse the CSV and check that the name stays in one field.
+
+For a real patch, give `secondjudge_gate` the original request, diff, completion claims and test output. Your agent runs the tests. Second Judge reviews the evidence it receives.
 
 ## Table of contents
 
-- 🧩 [The problem](#-the-problem)
-- 💡 [The solution](#-the-solution)
 - ✨ [Features](#-features)
 - ⚡ [Quick start](#-quick-start)
 - 🔌 [Install by harness](#-install-by-harness)
 - 🧰 [The 13 tools](#-the-13-tools)
-- 🧩 [Beyond the 13 tools](#-beyond-the-13-tools)
 - 🛡️ [Example: when your agent says "done"](#-example-when-your-agent-says-done)
 - 📊 [Performance and proof](#-performance-and-proof)
 - ⚙️ [Configuration](#-configuration)
 - ❓ [FAQ](#-faq)
+- 🧩 [Beyond the 13 tools](#-beyond-the-13-tools)
 - 🔒 [Security and limits](#-security-and-limits)
 - 💬 [Community and support](#-community-and-support)
 - 🤝 [Contributing](#-contributing)
 - 🔗 [Links, credits and license](#-links-credits-and-license)
 
-## 🧩 The problem
-
-Your coding agent writes the code, runs the tests, and then grades its own homework. It sounds certain right up to the moment you open the app.
-
-When your agent checks its own work, the author and reviewer share the same context, assumptions, and blind spots. So “tests pass” is still a claim you have to check. That is the work you wanted your agent to take off your plate.
-
-As [Stack Overflow reported](https://stackoverflow.blog/2026/11/13/your-coding-agent-shouldn-t-grade-its-own-homework/), an audit of **1,000 AI-authored unit tests** found only **9.6% were useful verification checks**.
-
-## 💡 The solution
-
-Second Judge gives your agent a second opinion from a separate decision model built for fast, calibrated judgments. You get a structured result your code can act on.
-
-Before your agent says “done,” it checks each claim against your evidence, screens untrusted pages, files, and pasted text before they enter context, and reviews the diff for correctness, spec match, test gaps, and blast radius.
-
-Low-confidence or malformed answers fail closed as `review` or `escalate`. Your harness keeps control of the policy: thresholds, retries, blocks, and enforcement stay in your code.
-
-You decide whether to retry, review, or ship.
+<a id="-the-problem"></a>
+<a id="-the-solution"></a>
 
 <details>
 <summary><strong>See the paired outcome benchmark and its limits</strong></summary>
@@ -283,51 +279,6 @@ Full schema, thresholds, and routing guidance: [docs/TOOLS.md](docs/TOOLS.md).
 
 <div align="right"><a href="#second-judge"><img src="https://img.shields.io/badge/-BACK_TO_TOP-black?style=flat-square" alt="Back to top" /></a></div>
 
-## 🧩 Beyond the 13 tools
-
-The MCP server stays small: it adds no filesystem or execution tools. The optional pieces below are separate hook, plugin, or CLI workflows for adding stronger guardrails or a gradual path to enforcement. Each is documented in its own guide and is off by default unless noted.
-
-### 🪝 Hook gates and native plugins
-
-| Integration | What it adds | Setup |
-| --- | --- | --- |
-| **Claude Code + Codex hook gate** | A shared `PreToolUse` runner (`examples/hook-gate.mjs`) routes matching Bash, Write, Edit, or MCP calls to `secondjudge_decide`. Local rules can defer without a model call; allow, ask, or deny stays with your policy. | [examples/hook-gate.md](examples/hook-gate.md) |
-| **Codex plugin** | Install the skill, completion gate, and advisory Task Guard from the Codex marketplace without registering another MCP server. It blocks `backlog task edit ... -s Done` without an accepted gate receipt or explicit operator override, injects the gate item after `backlog init`, tracks unjudged edits, and reminds at Stop. Task Guard is on by default; set `SECONDJUDGE_TASK_GUARD=0` to disable it or `SECONDJUDGE_TASK_GUARD_DRIFT=0` for local-only advisories. | [plugins/secondjudge/README.md](plugins/secondjudge/README.md) |
-| **OpenCode hooks plugin** | Adds a pre-decision reminder once per turn, a separate completion reminder, the Backlog.md Done gate, advisory Task Guard, audit records, and offline outcome summaries. | [examples/opencode-gate/README.md](examples/opencode-gate/README.md) |
-
-### 🧪 Trusted completion runner and shadow evaluation
-
-The advisory completion runner tests a proposed completion policy without changing live enforcement. An owner writes a private policy outside the repository. The runner snapshots the exact revision, runs configured absolute-path checks without a shell, binds results to that snapshot, and reuses identical evaluations. Model review is off by default; a policy can explicitly opt into focused model review for moderate-risk changes and into semantic criteria. High and critical risk still require strict review plus human authorization, three unresolved attempts hit a concrete blocker, and the runner never issues strict receipts or unlocks Done.
-
-```powershell
-secondjudge-mcp completion init C:\work\my-project C:\private\policy.json
-secondjudge-mcp completion check C:\work\my-project
-```
-
-Shadow evaluation lets the Codex and OpenCode gate hooks observe that runner alongside the strict gate. Create a policy, then set `SECONDJUDGE_COMPLETION_SHADOW=1` and restart the client. After a strict `secondjudge_gate` result, each hook launches `secondjudge-mcp completion shadow` detached; the strict result is never waited on or changed, and shadow failures are ignored. Sanitized `shadow_result`, `shadow_error`, and `shadow_feedback` records go to the client's existing audit JSONL (no raw prompt, patch, model answers, or repository file contents). Read reports and record human feedback with:
-
-```powershell
-secondjudge-mcp completion shadow-report --audit C:\Users\you\.codex\secondjudge-audit.jsonl --out C:\private\shadow-report.json
-secondjudge-mcp completion shadow-feedback --audit C:\Users\you\.codex\secondjudge-audit.jsonl --id <shadow-id> --verdict false_hold --note "Why"
-```
-
-The report separates false approvals, false holds, corrections, later approvals, cache reuse, retries, model calls, malformed or unavailable reviews, and disagreements. Use the suggested five-day or 30-50 evaluated-task window as a practical review point, then choose **adopt**, **refine**, or **pause**. See [docs/COMPLETION-RUNNER.md](docs/COMPLETION-RUNNER.md) and [docs/COMPLETION-SHADOW-EVALUATION.md](docs/COMPLETION-SHADOW-EVALUATION.md).
-
-### 🧬 Anthropic Messages and Claude Code specifics
-
-- **Anthropic Messages trajectories:** `secondjudge_trajectory` accepts Anthropic Messages transcripts alongside LangSmith, OpenAI Chat Completions, OpenAI Responses, and ATIF trajectories. It sends 1-10 typed `noul`, `choice`, or `score` questions to raven-1 and returns answers with evidence spans; malformed answers, invalid spans, and refusals fail closed.
-- **Claude Code transcript and Stop-hook logic:** `secondjudge-mcp trajectory-hook` accepts a Claude Code `Stop` payload (`transcript_path`, optional `last_assistant_message` and `stop_hook_active`) and auto-detects Claude Code JSONL transcripts, Codex rollout JSONL, generic JSONL, or a direct raven-1 JSON file. It returns Stop-hook JSON by default. With `SECONDJUDGE_TRAJECTORY_GUARD=1`, a `retry` becomes a block decision unless `stop_hook_active` is set. Setup: [examples/trajectory-hook.md](examples/trajectory-hook.md).
-- **Claude Code PreToolUse gate:** the shared [hook-gate example](examples/hook-gate.mjs) uses the Claude Code and Codex `PreToolUse` wire protocol to ask `secondjudge_decide` about matching tool calls; see [examples/hook-gate.md](examples/hook-gate.md).
-- **Claude Code install and skill wiring:** use the [Claude Code install guide](docs/install/claude-code.md) for MCP registration and skill setup.
-
-### 🔏 Enhanced Verification and gate preflight
-
-Enhanced Verification is off by default. Set `SECONDJUDGE_ENHANCED_VERIFICATION=true` to use the separate `secondjudge-mcp evidence` CLI, which runs trusted checks locally in a protected task directory outside the repository and signs a receipt that can be verified offline before accepting a task. It adds no filesystem or execution tools to the MCP server, and existing MCP calls continue to use your configured provider. Review is local-only by default; cloud review requires explicit permission. See [docs/EVIDENCE.md](docs/EVIDENCE.md) for setup, review choices, cleanup, limits, and the trust boundary.
-
-For any strict gate, `scripts/gate-preflight.mjs` builds a `secondjudge_gate` packet from real command output instead of hand-written summaries. Run `node scripts/gate-preflight.mjs gate-spec.json --out gate-packet.json`; it checks exit codes and declared expectations, rejects invalid UTF-8 and U+FFFD, writes nothing on failure, and writes ASCII-safe JSON that preserves emoji when parsed. See [docs/gate-preflight.md](docs/gate-preflight.md).
-
-<div align="right"><a href="#second-judge"><img src="https://img.shields.io/badge/-BACK_TO_TOP-black?style=flat-square" alt="Back to top" /></a></div>
-
 ## 🛡️ Example: when your agent says "done"
 
 Your agent reports: *"The full test suite passes with no failures."* The test log says: *2 passed, 1 failing.*
@@ -479,6 +430,56 @@ Yes. The server is MIT-licensed; you pay only your provider for usage. Bring you
 <summary><strong>Does it support images, PDFs, audio, and video?</strong></summary>
 
 Yes, as optional `media` attachments through OpenRouter or compatible endpoints when the model supports that modality. Providers without support return a clear error. Screen media before trusting it, and verify high-consequence facts against the original source.
+
+</details>
+
+<div align="right"><a href="#second-judge"><img src="https://img.shields.io/badge/-BACK_TO_TOP-black?style=flat-square" alt="Back to top" /></a></div>
+
+## 🧩 Beyond the 13 tools
+
+The MCP server stays small: it adds no filesystem or execution tools. The optional workflows below live in separate hooks, plugins, and CLIs. Each is off by default unless noted.
+
+| Need | Optional workflow | Start here |
+| --- | --- | --- |
+| Re-run trusted checks for one revision and compare the result with the strict gate | Completion runner and shadow evaluation | [Configure](docs/COMPLETION-RUNNER.md) · [Compare decisions](docs/COMPLETION-SHADOW-EVALUATION.md) · [Pilot results](docs/COMPLETION-PILOT.md) |
+| Gate tool calls or add a native plugin | Claude Code, Codex, and OpenCode integrations | [Hook gate](examples/hook-gate.md) · [Codex plugin](plugins/secondjudge/README.md) · [OpenCode plugin](examples/opencode-gate/README.md) |
+| Review an agent run, including Claude Code transcripts | Trajectory review and hooks | [Trajectory hook](examples/trajectory-hook.md) · [Trajectory configuration](docs/CONFIGURATION.md#trajectory-evaluation-raven-1) |
+| Produce local evidence you can verify offline | Enhanced Verification and gate preflight | [Enhanced Verification](docs/EVIDENCE.md) · [Gate preflight](docs/gate-preflight.md) |
+
+<details>
+<summary><strong>Commands and integration details</strong></summary>
+
+#### Completion runner and shadow mode
+
+Define the task, requirements, and trusted commands in a private policy outside the repository. The runner checks one revision, rejects stale results, and leaves model review off by default. Shadow mode records where its recommendation differs from the strict gate. It cannot approve Backlog completion or issue a receipt.
+
+```powershell
+secondjudge-mcp completion init C:\work\my-project C:\private\policy.json
+secondjudge-mcp completion check C:\work\my-project
+```
+
+```powershell
+secondjudge-mcp completion shadow-report --audit C:\Users\you\.codex\secondjudge-audit.jsonl --out C:\private\shadow-report.json
+secondjudge-mcp completion shadow-feedback --audit C:\Users\you\.codex\secondjudge-audit.jsonl --id <shadow-id> --verdict false_hold --note "Why"
+```
+
+#### Hook gates and native plugins
+
+- **Hook gate:** The shared `PreToolUse` example routes matching Bash, Write, Edit, or MCP calls to `secondjudge_decide`. Local rules can defer without a model call; allow, ask, or deny stays with your policy.
+- **Codex plugin:** Installs the skill, completion gate, and advisory Task Guard without registering another MCP server. Task Guard is on by default; set `SECONDJUDGE_TASK_GUARD=0` to disable it.
+- **OpenCode plugin:** Adds pre-decision and completion reminders, the Backlog.md Done gate, advisory Task Guard, audit records, and offline outcome summaries.
+
+#### Trajectory review and Claude Code hooks
+
+- `secondjudge_trajectory` accepts Anthropic Messages, LangSmith, OpenAI Chat Completions, OpenAI Responses, and ATIF trajectories. Malformed answers, invalid evidence spans, and refusals fail closed.
+- `secondjudge-mcp trajectory-hook` accepts Claude Code `Stop` payloads and detects Claude Code JSONL, Codex rollout JSONL, generic JSONL, or a direct raven-1 JSON file. With `SECONDJUDGE_TRAJECTORY_GUARD=1`, a `retry` becomes a block decision unless `stop_hook_active` is set.
+- For Claude Code MCP registration and skill wiring, use the [Claude Code install guide](docs/install/claude-code.md).
+
+#### Enhanced Verification and gate preflight
+
+Enhanced Verification is off by default. Set `SECONDJUDGE_ENHANCED_VERIFICATION=true` to run trusted checks in a protected task directory outside the repository and sign a receipt you can verify offline. Local review is the default; cloud review requires explicit permission. Existing MCP calls still use your configured provider.
+
+For a strict gate, `scripts/gate-preflight.mjs` builds a `secondjudge_gate` packet from real command output instead of hand-written summaries. Run `node scripts/gate-preflight.mjs gate-spec.json --out gate-packet.json`.
 
 </details>
 
