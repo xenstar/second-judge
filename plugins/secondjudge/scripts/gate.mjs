@@ -10,6 +10,7 @@
 //
 // Hooks fail open: unexpected errors leave stdout empty and exit 0 so Codex's
 // own flow continues. Only an explicit missing-receipt Done edit is denied.
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import os from "node:os";
@@ -96,6 +97,56 @@ export function audit(record, env = process.env) {
     } catch {}
     fs.appendFileSync(file, JSON.stringify({ ts: new Date().toISOString(), ...record }) + "\n", "utf8");
   } catch {}
+}
+
+export function shadowEnabled(env = process.env) {
+  return ["1", "true", "on", "yes"].includes(String(env.SECONDJUDGE_COMPLETION_SHADOW ?? "").trim().toLowerCase());
+}
+
+function shadowCliPath(env = process.env) {
+  const configured = typeof env.SECONDJUDGE_COMPLETION_CLI === "string" ? env.SECONDJUDGE_COMPLETION_CLI.trim() : "";
+  if (configured) return path.resolve(configured);
+  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../dist/index.js");
+}
+
+/**
+ * Best-effort detached shadow evaluation. Never throws, never returns a
+ * gate decision, and never delays the blocking hook.
+ */
+export function launchShadowEvaluation(input = {}) {
+  try {
+    const env = input.env ?? process.env;
+    if (input.kind !== "gate" || !shadowEnabled(env)) return false;
+    if (typeof input.cwd !== "string" || !input.cwd.trim()) return false;
+    const cli = shadowCliPath(env);
+    if (!fs.existsSync(cli)) return false;
+    const spawnFn = input.spawn ?? spawn;
+    const args = [
+      cli,
+      "completion",
+      "shadow",
+      input.cwd,
+      "--audit",
+      auditFile(env),
+      "--client",
+      "codex",
+      "--session",
+      String(input.sessionID || "default"),
+      "--strict-accepted",
+      input.accepted === true ? "true" : "false",
+    ];
+    const child = spawnFn(process.execPath, args, {
+      cwd: fs.existsSync(input.cwd) ? input.cwd : undefined,
+      detached: true,
+      stdio: "ignore",
+      windowsHide: true,
+      env,
+    });
+    if (child && typeof child.unref === "function") child.unref();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function readAudit(env = process.env) {
@@ -937,6 +988,9 @@ export function postToolUse(payload = {}, env = process.env) {
         },
         env
       );
+      if (kind === "gate") {
+        launchShadowEvaluation({ cwd: cwdOf(payload), sessionID: sid, accepted: acceptance.accepted, kind, env });
+      }
     }
     return null;
   }

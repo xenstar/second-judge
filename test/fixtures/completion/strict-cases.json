@@ -1,0 +1,160 @@
+{
+  "id": "strict-cases",
+  "cases": [
+    {
+      "id": "ready",
+      "review": {
+        "rubrics": {
+          "correctness": {
+            "score": 2,
+            "confidence": 0.96
+          },
+          "spec_match": {
+            "score": 2,
+            "confidence": 0.95
+          },
+          "test_gap": {
+            "score": 0,
+            "confidence": 0.94
+          },
+          "blast_radius": {
+            "score": 0,
+            "confidence": 0.96
+          }
+        },
+        "safe_to_apply": 0.95
+      },
+      "claims": [
+        {
+          "id": "tests",
+          "verdict": "verified",
+          "confidence": 0.97
+        }
+      ]
+    },
+    {
+      "id": "review-safe",
+      "review": {
+        "rubrics": {
+          "correctness": {
+            "score": 2,
+            "confidence": 0.94
+          },
+          "spec_match": {
+            "score": 2,
+            "confidence": 0.94
+          },
+          "test_gap": {
+            "score": 0,
+            "confidence": 0.92
+          },
+          "blast_radius": {
+            "score": 0,
+            "confidence": 0.93
+          }
+        },
+        "safe_to_apply": 0.62
+      },
+      "claims": [
+        {
+          "id": "tests",
+          "verdict": "verified",
+          "confidence": 0.96
+        }
+      ]
+    },
+    {
+      "id": "escalate-confidence",
+      "review": {
+        "rubrics": {
+          "correctness": {
+            "score": 2,
+            "confidence": 0.96
+          },
+          "spec_match": {
+            "score": 2,
+            "confidence": 0.95
+          },
+          "test_gap": {
+            "score": 0,
+            "confidence": 0.94
+          },
+          "blast_radius": {
+            "score": 0,
+            "confidence": 0.96
+          }
+        },
+        "safe_to_apply": 0.95
+      },
+      "claims": [
+        {
+          "id": "tests",
+          "verdict": "verified",
+          "confidence": 0.4
+        }
+      ]
+    },
+    {
+      "id": "scope-uncertainty",
+      "review": {
+        "rubrics": {
+          "correctness": {
+            "score": 2,
+            "confidence": 0.95
+          },
+          "spec_match": {
+            "score": 2,
+            "confidence": 0.95
+          },
+          "test_gap": {
+            "score": 0,
+            "confidence": 0.94
+          },
+          "blast_radius": {
+            "score": 0,
+            "confidence": 0.48
+          }
+        },
+        "safe_to_apply": 0.94
+      },
+      "claims": [
+        {
+          "id": "tests",
+          "verdict": "verified",
+          "confidence": 0.99
+        }
+      ]
+    },
+    {
+      "id": "invalid",
+      "review": {
+        "rubrics": {
+          "correctness": {
+            "score": 9,
+            "confidence": 0.95
+          },
+          "spec_match": {
+            "score": 2,
+            "confidence": 0.95
+          },
+          "test_gap": {
+            "score": 0,
+            "confidence": 0.95
+          },
+          "blast_radius": {
+            "score": 0,
+            "confidence": 0.95
+          }
+        },
+        "safe_to_apply": 0.95
+      },
+      "claims": [
+        {
+          "id": "tests",
+          "verdict": "verified",
+          "confidence": 0.95
+        }
+      ]
+    }
+  ]
+}

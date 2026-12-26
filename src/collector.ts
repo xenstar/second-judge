@@ -28,7 +28,7 @@ function environment() {
   return Object.fromEntries(Object.entries(process.env).filter(([key]) =>
     /^(PATH|SYSTEMROOT|WINDIR|PATHEXT|TEMP|TMP|TMPDIR|LANG)$/i.test(key)));
 }
-function git(cwd: string, ...args: string[]) {
+export function git(cwd: string, ...args: string[]) {
   const result = spawnSync("git", ["-c", "core.fsmonitor=false", "--no-pager", ...args], {
     cwd, env: { ...environment(), GIT_OPTIONAL_LOCKS: "0", GIT_NO_LAZY_FETCH: "1" },
     timeout: 15000, maxBuffer: 256_000, windowsHide: true,
