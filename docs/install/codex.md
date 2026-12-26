@@ -86,7 +86,7 @@ The plugin blocks `backlog task edit <ID> -s Done` without an accepted
 `backlog init`, reminds the agent when edits are unjudged, and writes
 `~/.codex/secondjudge-audit.jsonl`. Task Guard is on by default: the latest
 substantive prompt becomes the session objective, repeated failures or cycles
-produce local PostToolUse advisories, and capped Jev drift checks run when
+produce local PostToolUse advisories, and capped drift checks run when
 `OPENROUTER_API_KEY` is configured. Set `SECONDJUDGE_TASK_GUARD=0` to disable
 Task Guard or `SECONDJUDGE_TASK_GUARD_DRIFT=0` for local-only advisories. Set
 `SECONDJUDGE_GATE_STRICT=1` in the environment that launches Codex to turn the

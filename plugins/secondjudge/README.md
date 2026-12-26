@@ -47,7 +47,7 @@ for Codex surfaces that render plugin identity.
   recovery: a successful corrective edit/write/patch/shell action followed by a
   successful retry of the warned anomaly records `recovered`; repeated anomalies
   record `continued_loop`; an unrelated success never proves recovery.
-- **Capped Jev drift checks** run at the 5th, 12th, 24th and 40th observed tool
+- **Capped drift checks** run at the 5th, 12th, 24th and 40th observed tool
   step and on local anomalies when `OPENROUTER_API_KEY` is configured. They send
   only the compact redacted objective and last six observation signatures to
   the pinned `typesafe/jev-1.16-20261216` model (override with
@@ -131,7 +131,7 @@ Offline tests live in `test/codex-gate.test.mjs` and
 | `SECONDJUDGE_GATE_HOME` | `~/.codex` | Override where `secondjudge-audit.jsonl`, `secondjudge-gate/sessions/`, and `secondjudge-gate/task-guard/` are written (useful for tests or isolated profiles). |
 | `SECONDJUDGE_TASK_GUARD` | on | `0`, `false`, `off`, or `no` disables Task Guard; the completion gate still works. |
 | `SECONDJUDGE_TASK_GUARD_DRIFT` | on | `0`, `false`, `off`, or `no` keeps local Task Guard advisories but disables model-backed drift checks. |
-| `OPENROUTER_API_KEY` | unset | Enables live capped Jev drift checks when present; without it Task Guard stays local-only. |
+| `OPENROUTER_API_KEY` | unset | Enables live capped drift checks when present; without it Task Guard stays local-only. |
 | `SECONDJUDGE_TASK_GUARD_MODEL` | `typesafe/jev-1.16-20261216` | Override the drift model for an explicit experiment. |
 | `SECONDJUDGE_TASK_GUARD_MAX_REQUESTS` | `4` | Cumulative drift request cap per session. |
 | `SECONDJUDGE_TASK_GUARD_MAX_TOKENS` | `4000` | Cumulative drift token cap per session (including retries and failures). |
