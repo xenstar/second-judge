@@ -32,14 +32,16 @@ Run the advisory completion runner alongside normal strict-gate usage without ch
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [x] #1 completion shadow runs the advisory runner for a repo with an owner policy, writes a sanitized shadow_result comparison record to the selected audit JSONL, and handles missing policy or errors without affecting enforcement.
-- [x] #2 Both Codex and OpenCode hooks launch shadow evaluation asynchronously after a strict gate result only when explicitly opted in; hooks never wait for or act on the candidate result and stay unchanged when disabled.
-- [x] #3 shadow-report summarizes decisions, model calls, cache reuse, retries, malformed/unavailable reviews, disagreements, likely recoveries and human feedback such as false approvals or false holds.
-- [x] #4 Tests cover shadow records, report analysis, feedback, CLI behavior, both client opt-in launch/no-launch paths; build, typecheck and completion tests pass.
+- [ ] #1 completion shadow runs the advisory runner for a repo with an owner policy, writes a sanitized shadow_result comparison record to the selected audit JSONL, and handles missing policy or errors without affecting enforcement.
+- [ ] #2 Both Codex and OpenCode hooks launch shadow evaluation asynchronously after a strict gate result only when explicitly opted in; hooks never wait for or act on the candidate result and stay unchanged when disabled.
+- [ ] #3 shadow-report summarizes decisions, model calls, cache reuse, retries, malformed/unavailable reviews, disagreements, likely recoveries and human feedback such as false approvals or false holds.
+- [ ] #4 Tests cover shadow records, report analysis, feedback, CLI behavior, both client opt-in launch/no-launch paths; build, typecheck and completion tests pass.
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Added completion shadow, shadow-report and shadow-feedback CLI commands; sanitized shadow_result/shadow_error/shadow_feedback records; detached opt-in launch after gate results in Codex and OpenCode hooks; report covers decisions, model calls, cache reuse, retry evaluations, malformed/unavailable responses, disagreements, likely recoveries and human feedback. Added completion-shadow-eval and completion-shadow-hooks tests plus docs. Hook and CLI tests pass; full verification pending.
+Added completion shadow, shadow-report and shadow-feedback CLI commands; sanitized shadow_result/shadow_error/shadow_feedback records; detached opt-in launch after gate results in Codex and OpenCode hooks; report covers decisions, model calls, cache reuse, retry evaluations, malformed/unavailable responses, disagreements, likely recoveries, false approvals/holds, later approvals and human feedback. Added completion-shadow-eval and completion-shadow-hooks tests plus docs, including adopt/refine/pause review choices.
+
+Verification (2026-12-26): npm run build exit 0; npm run typecheck exit 0; shadow tests 8/8 pass; completion tests 63/63 pass; earlier full npm test 589/593 with four pre-existing ClassEval dataset SHA-256 mismatches outside this change. PR #39 merged as 986e10f. Final strict secondjudge_gate returned escalate (0 contradicted, 4 verified, 2 unsupported, 3 needs review; composite 0.84, safe_to_apply 0.35), so the task remains In Progress, acceptance criteria are not ticked, no operator override was used, and no candidate enforcement or release was activated.
 <!-- SECTION:NOTES:END -->
