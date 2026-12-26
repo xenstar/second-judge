@@ -7,6 +7,14 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const serverPath = fileURLToPath(new URL("../dist/index.js", import.meta.url));
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const iconSvg = readFileSync(new URL("../plugins/secondjudge/assets/logo.svg", import.meta.url));
+const expectedIcons = [
+  {
+    src: `data:image/svg+xml;base64,${iconSvg.toString("base64")}`,
+    mimeType: "image/svg+xml",
+    sizes: ["any"],
+  },
+];
 const TOOL_NAMES = [
   "secondjudge_screen",
   "secondjudge_verify",
@@ -35,7 +43,12 @@ test("server initialize instructions advertise Ask SJ routing", async () => {
     const instructions = client.getInstructions() ?? "";
     assert.match(instructions, /ask sj/i);
     for (const name of TOOL_NAMES) assert.ok(instructions.includes(name), `missing ${name} in server instructions`);
-    assert.equal((await client.listTools()).tools.length, 13);
+    assert.deepEqual(client.getServerVersion()?.icons, expectedIcons);
+    const tools = (await client.listTools()).tools;
+    assert.equal(tools.length, 13);
+    for (const tool of tools) {
+      assert.deepEqual(tool.icons, expectedIcons, `${tool.name} is missing the Second Judge icon`);
+    }
   } finally {
     await client.close();
   }

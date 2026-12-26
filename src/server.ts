@@ -17,7 +17,8 @@
 //   secondjudge_gate     - review a patch and verify completion claims in one call
 //   secondjudge_trajectory - evaluate an agent trajectory with the raven-1 Trajectory Model
 
-import { McpServer } from "@modelcontextprotocol/server";
+import { McpServer, type Icon } from "@modelcontextprotocol/server";
+import { readFileSync } from "node:fs";
 import { assertDecisionRequestWithinLimit, ConfigError, RequestLimitError } from "./config.js";
 import { choice, noul, score } from "./questions.js";
 import { z } from "zod";
@@ -106,13 +107,29 @@ export { MODEL, MODEL_STATUS, TRAJECTORY_MODEL, TRAJECTORY_MODEL_STATUS };
 // Resolved at runtime so the MCP handshake version always matches the package.
 const { version: packageVersion } = createRequire(import.meta.url)("../package.json") as { version: string };
 
+const SECONDJUDGE_ICON_SVG = readFileSync(
+  new URL("../plugins/secondjudge/assets/logo.svg", import.meta.url),
+);
+const SECONDJUDGE_ICONS: Icon[] = [
+  {
+    src: `data:image/svg+xml;base64,${SECONDJUDGE_ICON_SVG.toString("base64")}`,
+    mimeType: "image/svg+xml",
+    sizes: ["any"],
+  },
+];
+
 // Tools are declared once at module scope and replayed onto a fresh McpServer
 // per stdio connection or per stateless HTTP request (see createServer below).
 type RegisterTool = McpServer["registerTool"];
 const toolRegistrations: Parameters<RegisterTool>[] = [];
 const tools = {
   registerTool: ((...args: Parameters<RegisterTool>) => {
-    toolRegistrations.push(args);
+    const [name, config, callback] = args;
+    toolRegistrations.push([
+      name,
+      { ...(config as Record<string, unknown>), icons: SECONDJUDGE_ICONS },
+      callback,
+    ] as unknown as Parameters<RegisterTool>);
   }) as unknown as RegisterTool,
 };
 
@@ -127,7 +144,7 @@ export function createServer(): McpServer {
   // advertises no listChanged capability and no client has a reason to hold a
   // subscriptions/listen stream open, which would occupy an HTTP slot idle.
   const server = new McpServer(
-    { name: "secondjudge-mcp", version: packageVersion },
+    { name: "secondjudge-mcp", version: packageVersion, icons: SECONDJUDGE_ICONS },
     { capabilities: { tools: { listChanged: false } }, instructions: SERVER_INSTRUCTIONS },
   );
   for (const args of toolRegistrations) (server.registerTool as (...a: Parameters<RegisterTool>) => unknown)(...args);

@@ -25,6 +25,9 @@
         "longDescription": "Codex hooks that mirror the OpenCode Second Judge completion gate and Task Guard: PreToolUse blocks Backlog.md Done transitions unless the task already contains an accepted secondjudge_gate receipt; PostToolUse tracks edits and judge calls, injects the Definition of Done gate item after backlog init, observes tool results for stalled-work advisories, runs capped Jev drift checks when OPENROUTER_API_KEY is configured, and writes a local audit log; UserPromptSubmit starts or redirects the persisted Task Guard objective and reminds when edits are unjudged; Stop closes open Task Guard warnings, shows an advisory reminder by default, and blocks completion only when SECONDJUDGE_GATE_STRICT=1 (unless stop_hook_active prevents loops). The plugin bundles the Second Judge skill but no MCP server, so keep exactly one existing secondjudge MCP registration.",
         "developerName": "Shadman",
         "category": "Developer Tools",
+        "logo": "./assets/logo.png",
+        "composerIcon": "./assets/logo.svg",
+        "brandColor": "#4059FF",
         "capabilities": [],
         "websiteURL": "https://github.com/xenstar/second-judge"
       }

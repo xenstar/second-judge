@@ -8,6 +8,8 @@ The package carries a portable root `plugin.json` that declares its hooks under
 `extensions.com.openai.hooks`; Codex discovers the bundled skill from the fixed
 `skills/` directory. A synchronized `.codex-plugin/plugin.json` overlay remains
 for older Codex clients that need the legacy manifest.
+The approved Second Judge mark is packaged as the plugin logo and composer icon
+for Codex surfaces that render plugin identity.
 
 ## What it does
 

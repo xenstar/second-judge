@@ -66,6 +66,16 @@ Copy-Item .\verify.md, .\finish-task.md "$env:USERPROFILE\.config\opencode\comma
 Copy-Item .\secondjudge-audit.ps1 "$env:USERPROFILE\.config\opencode\scripts\secondjudge-audit.ps1"
 ```
 
+The hook-only plugin cannot draw UI. For the Second Judge composer pill in
+OpenCode Desktop, also install the optional GUI companion:
+
+```powershell
+$guiDir = Join-Path $pluginDir "secondjudge-gui"
+New-Item -ItemType Directory -Path $guiDir -Force | Out-Null
+Copy-Item .\gui\plugin.toml, .\gui\init.js $guiDir
+Copy-Item .\gui\icons $guiDir -Recurse
+```
+
 If an older install left `task-guard.js` or `task-guard-decision.js` directly under `$pluginDir`, remove those top-level copies after the nested copies are in place.
 
 Reload OpenCode or restart it, then open a new session. The plugin requires the `secondjudge` MCP server and the agent rule block from [docs/install/README.md](../../docs/install/README.md#default-agent-rule-to-make-second-judge-get-called).
