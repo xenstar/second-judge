@@ -34,6 +34,8 @@ Second Judge 是为编程 agent 提供的独立判断层：**13 个带类型的 
 
 支持 **Claude Code · Codex · Grok Build（原 Cursor） · OpenCode · Gemini CLI · Cline · Windsurf · Amp · 任何 MCP 客户端**。
 
+核心是 13 个带类型的 MCP 工具。可选 hook、完成门控、可信完成运行器、影子评估和私有证据流程，让你在不改变核心约定的前提下，为 Claude Code、Codex、OpenCode 和其他 harness 加强检查回路。
+
 ## 目录
 
 - 🧩 [问题](#-问题)
@@ -42,6 +44,7 @@ Second Judge 是为编程 agent 提供的独立判断层：**13 个带类型的 
 - ⚡ [快速开始](#-快速开始)
 - 🔌 [按 Harness 安装](#-按-harness-安装)
 - 🧰 [13 个工具](#-13-个工具)
+- 🧩 [13 个工具之外](#-13-个工具之外)
 - 🛡️ [示例：当 agent 说“完成”时](#-示例当-agent-说完成时)
 - 📊 [性能与实证](#-性能与实证)
 - ⚙️ [配置](#-配置)
@@ -86,11 +89,15 @@ Second Judge 让独立决策模型为你的 agent 提供第二意见，判断快
 - [x] 🧰 **适配你正在使用的 agent**：Claude Code、Codex、Grok Build（原 Cursor）、OpenCode、Gemini CLI、Cline、Windsurf、Amp，以及任何 MCP 客户端。
 - [x] 📦 **一条提示词即可安装**：配置服务器，在支持时复制 skill，并教会你的 agent 何时以及如何调用每个工具，包括 `ask sj`。
 - [x] 🆓 **掌控整套技术栈**：MIT 许可、免费开源，没有付费版，也没有许可证密钥。你只需向模型提供方付费。
+- [x] 🪝 **需要时再加强约束**：可选的 Claude Code/Codex `PreToolUse` hook 门控、Codex 与 OpenCode 原生插件、Backlog.md 完成门控，以及针对重复失败或循环的顾问式 Task Guard。
+- [x] 🧪 **逐步启用完成流程**：可选的受信任完成运行器，支持确定性检查、可选模型复核和语义验收标准；另附影子记录、报告、人工反馈以及采用/改进/暂停的分阶段评估流程。
+- [x] 🧬 **处理 Claude 与 Anthropic 格式的工作**：`secondjudge_trajectory` 接受 Anthropic Messages 输入；轨迹 hook 可自动识别 Claude Code JSONL transcript，并可作为 Claude Code 或 Codex 的 `Stop` hook 运行。
+- [x] 🔏 **让私有证据留在本地**：可选的 Enhanced Verification 在受保护的本地任务目录中运行检查并签署回执；默认仅本地复核，云端复核需要显式开启。
 
 <details>
-<summary><strong>可选：轨迹评估与 guard 报告</strong></summary>
+<summary><strong>可选：轨迹评估、hooks 与 guard 报告</strong></summary>
 
-需要评估较长的 agent 运行？`secondjudge_trajectory` 通过 OpenRouter 调用 LangChain 的 raven-1 Trajectory Model，用带类型的 `noul`、`choice` 和 `score` 问题评估 agent 轨迹，并返回映射回轨迹的证据片段。传入 `preset: "guard"` 可获得带失败关闭的 `guard.action`（`continue` / `retry` / `review` / `stop`）、原因和信号；也可用 `secondjudge-mcp trajectory-eval` 离线聚合已保存的运行，并与基线报告比较。其余 12 个工具继续使用配置的默认决策模型。
+需要评估较长的 agent 运行？`secondjudge_trajectory` 通过 OpenRouter 调用 LangChain 的 raven-1 Trajectory Model，用带类型的 `noul`、`choice` 和 `score` 问题评估 agent 轨迹，并返回映射回轨迹的证据片段。它接受 LangSmith、OpenAI Chat Completions、OpenAI Responses、Anthropic Messages 和 ATIF 轨迹。传入 `preset: "guard"` 可获得带失败关闭的 `guard.action`（`continue` / `retry` / `review` / `stop`）、原因和信号。可选的 `trajectory-hook` 命令、`trajectory-eval` 和 `trajectory-report` 可将其接入 Claude Code、Codex、OpenCode 与通用适配器。其余 12 个工具继续使用配置的默认决策模型；参见 [13 个工具之外](#-13-个工具之外) 和 [docs/CONFIGURATION.md](docs/CONFIGURATION.md#trajectory-evaluation-raven-1)。
 
 </details>
 
@@ -133,6 +140,7 @@ npx -y secondjudge-mcp@latest
 
 - **npx 配置：** 使用 `npx -y secondjudge-mcp@latest`，让每次启动服务器都解析最新版本，然后重启或重新加载 harness。请更新旧的未固定版本 `npx -y secondjudge-mcp` 条目，避免重启继续使用旧缓存。
 - **全局安装：** 先运行 `secondjudge-mcp update --check` 只读检查已安装版本与 npm 最新版本，再运行 `secondjudge-mcp update` 升级。更新程序还会刷新已复制的 `secondjudge` skill 文件夹，并重启正在运行的默认 Windows HTTP 任务（`SecondJudge-HttpMCP`）。它不会修改 npx 缓存或本地 checkout，也没有后台更新器或遥测。
+- **Codex CLI 注册：** `secondjudge-mcp connect codex` 会写入一个规范的 stdio 条目，并按名称转发提供方凭据环境变量；共享 Windows HTTP 服务器请使用 `secondjudge-mcp connect codex --transport http --start`。详见 [docs/install/codex.md](docs/install/codex.md)。
 
 </details>
 
@@ -275,6 +283,51 @@ npx -y secondjudge-mcp@latest --http
 
 <div align="right"><a href="#second-judge"><img src="https://img.shields.io/badge/-BACK_TO_TOP-black?style=flat-square" alt="返回顶部" /></a></div>
 
+## 🧩 13 个工具之外
+
+MCP 服务器保持精简：它不添加任何文件系统或执行工具。下面这些可选组件是独立的 hook、插件或 CLI 流程，用来加强防护或逐步启用执行策略。每个组件都有自己的指南，除非特别说明，默认关闭。
+
+### 🪝 Hook 门控与原生插件
+
+| 集成 | 新增能力 | 配置 |
+| --- | --- | --- |
+| **Claude Code + Codex hook 门控** | 共享的 `PreToolUse` 运行器（`examples/hook-gate.mjs`）会把匹配的 Bash、Write、Edit 或 MCP 调用交给 `secondjudge_decide`。本地规则可先排除无需判断的调用，不产生模型费用；允许、询问或拒绝仍由你的策略决定。 | [examples/hook-gate.md](examples/hook-gate.md) |
+| **Codex 插件** | 从 Codex marketplace 安装 skill、完成门控与顾问式 Task Guard，无需再注册一个 MCP 服务器。它会阻止没有已接受门控回执或显式操作员覆盖的 `backlog task edit ... -s Done`，在 `backlog init` 后注入门控条目，跟踪未判断的编辑，并在 Stop 时提醒。Task Guard 默认开启；设置 `SECONDJUDGE_TASK_GUARD=0` 可完全关闭，设置 `SECONDJUDGE_TASK_GUARD_DRIFT=0` 可保留仅本地建议。 | [plugins/secondjudge/README.md](plugins/secondjudge/README.md) |
+| **OpenCode hooks 插件** | 增加每轮一次的决策前提醒、独立的完成提醒、Backlog.md Done 门控、顾问式 Task Guard、审计记录和离线结果汇总。 | [examples/opencode-gate/README.md](examples/opencode-gate/README.md) |
+
+### 🧪 受信任完成运行器与影子评估
+
+顾问式完成运行器可在不改变现行执行策略的情况下测试提出的完成策略。负责人在仓库外编写私有策略。运行器会快照精确版本，在不经过 shell 的情况下运行配置的绝对路径检查，将结果绑定到该快照，并复用完全相同的评估。模型复核默认关闭；策略可以显式启用针对中等风险改动的聚焦模型复核，以及语义验收标准。高风险和严重风险仍需严格复核加人工授权；三次未解决尝试会触发明确阻断；运行器从不签发严格回执，也不能解锁 Done。
+
+```powershell
+secondjudge-mcp completion init C:\work\my-project C:\private\policy.json
+secondjudge-mcp completion check C:\work\my-project
+```
+
+影子评估让 Codex 与 OpenCode 的门控 hook 在严格门控并行观察该运行器。先创建策略，再设置 `SECONDJUDGE_COMPLETION_SHADOW=1` 并重启客户端。严格 `secondjudge_gate` 返回结果后，每个 hook 会分离启动 `secondjudge-mcp completion shadow`；它不等待、也不修改严格结果，影子失败会被忽略。脱敏的 `shadow_result`、`shadow_error` 和 `shadow_feedback` 记录写入客户端现有的审计 JSONL（不包含原始提示词、补丁、模型回答或仓库文件内容）。可这样读取报告并记录人工反馈：
+
+```powershell
+secondjudge-mcp completion shadow-report --audit C:\Users\you\.codex\secondjudge-audit.jsonl --out C:\private\shadow-report.json
+secondjudge-mcp completion shadow-feedback --audit C:\Users\you\.codex\secondjudge-audit.jsonl --id <shadow-id> --verdict false_hold --note "Why"
+```
+
+报告会区分错误批准、错误保留、纠正建议、后续批准、缓存复用、重试、模型调用、格式异常或不可用的复核以及分歧。可将建议的五天或 30–50 个已评估任务窗口作为实际检查点，再选择 **采用（adopt）**、**改进（refine）** 或 **暂停（pause）**。参见 [docs/COMPLETION-RUNNER.md](docs/COMPLETION-RUNNER.md) 和 [docs/COMPLETION-SHADOW-EVALUATION.md](docs/COMPLETION-SHADOW-EVALUATION.md)。
+
+### 🧬 Anthropic Messages 与 Claude Code 专项支持
+
+- **Anthropic Messages 轨迹：** `secondjudge_trajectory` 除 LangSmith、OpenAI Chat Completions、OpenAI Responses 和 ATIF 外，也接受 Anthropic Messages transcript。它向 raven-1 发送 1–10 个带类型的 `noul`、`choice` 或 `score` 问题，并返回带证据片段的回答；格式异常、无效片段和拒答都会失败关闭。
+- **Claude Code transcript 与 Stop-hook 逻辑：** `secondjudge-mcp trajectory-hook` 接受 Claude Code `Stop` 载荷（`transcript_path`，可选 `last_assistant_message` 和 `stop_hook_active`），并自动识别 Claude Code JSONL transcript、Codex rollout JSONL、通用 JSONL 或直接的 raven-1 JSON 文件。它默认返回 Stop-hook JSON。设置 `SECONDJUDGE_TRAJECTORY_GUARD=1` 后，除非 `stop_hook_active` 已设置，`retry` 会变成阻断决定。配置见 [examples/trajectory-hook.md](examples/trajectory-hook.md)。
+- **Claude Code PreToolUse 门控：** 共享的 [hook-gate 示例](examples/hook-gate.mjs) 使用 Claude Code 和 Codex 的 `PreToolUse` 线协议，把匹配的工具调用交给 `secondjudge_decide` 判断；参见 [examples/hook-gate.md](examples/hook-gate.md)。
+- **Claude Code 安装与 skill 接线：** MCP 注册和 skill 配置见 [Claude Code 安装指南](docs/install/claude-code.md)。
+
+### 🔏 Enhanced Verification 与门控预检
+
+**Enhanced Verification** 默认关闭。设置 `SECONDJUDGE_ENHANCED_VERIFICATION=true` 后，可使用独立的 `secondjudge-mcp evidence` CLI：它在仓库之外的受保护任务目录中本地运行受信任的检查，并签署可在接受任务前离线验证的回执。它不会向 MCP 服务器添加文件系统或执行工具，现有 MCP 调用仍使用你配置的提供方。复核默认只在本地进行；云端复核需要显式授权。设置、复核选项、清理、限制与信任边界见 [docs/EVIDENCE.md](docs/EVIDENCE.md)。
+
+对于任何严格门控，`scripts/gate-preflight.mjs` 都会根据真实命令输出构建 `secondjudge_gate` 数据包，而不是手写摘要。运行 `node scripts/gate-preflight.mjs gate-spec.json --out gate-packet.json`；它会检查退出码和声明中的期望值，拒绝无效 UTF-8 和 U+FFFD，失败时不写入文件，并写出解析后能保留 emoji 的 ASCII 安全 JSON。参见 [docs/gate-preflight.md](docs/gate-preflight.md)。
+
+<div align="right"><a href="#second-judge"><img src="https://img.shields.io/badge/-BACK_TO_TOP-black?style=flat-square" alt="返回顶部" /></a></div>
+
 ## 🛡️ 示例：当 agent 说“完成”时
 
 你的 agent 报告：*“完整测试套件全部通过，没有任何失败。”* 测试日志却写着：*2 个通过，1 个失败。*
@@ -336,6 +389,17 @@ Second Judge 返回 `escalate` 动作，并将失败的声明标记为 `contradi
 | `SECONDJUDGE_TRAJECTORY_MODEL` | `langchain/raven-1` | 仅用于 `secondjudge_trajectory` 的轨迹模型，在启动时解析一次。发送到 OpenRouter `POST /api/v1/decisions`（可用 `SECONDJUDGE_TRAJECTORY_BASE_URL` 或 `SECONDJUDGE_OPENROUTER_BASE_URL` 覆盖 API 根地址）。 |
 | `SECONDJUDGE_API_BASE_URL` + `SECONDJUDGE_API_KEY` | 无 | 自定义 `compatible`（完整 System One/Jev 端点）或 `openai-decisions` 端点，使用你自己的密钥和模型。 |
 
+**可选功能开关：**
+
+| 变量 | 默认值 | 用途 |
+| --- | --- | --- |
+| `SECONDJUDGE_TRAJECTORY_HOOK` | 关闭 | 设为 `1`（或传入 `--enable`）以启用轮次结束后运行的轨迹 hook。 |
+| `SECONDJUDGE_TRAJECTORY_GUARD` | 关闭 | 设为 `1`，让 trajectory-hook 的 guard 动作返回 Stop-hook 重试/阻断决定，而不再只是警告。 |
+| `SECONDJUDGE_COMPLETION_SHADOW` | 关闭 | 设为 `1`，让 Codex 和 OpenCode hooks 在严格门控结果后分离启动顾问式完成影子评估。 |
+| `SECONDJUDGE_ENHANCED_VERIFICATION` | 关闭 | 设为 `true` 以使用独立的私有证据与签名回执 CLI。 |
+| `SECONDJUDGE_GATE_STRICT` | 关闭 | 设为 `1` 或 `true`，让 Codex 插件的 Stop 提醒在会话未判断时阻断（`stop_hook_active` 为真时除外）。 |
+| `SECONDJUDGE_TASK_GUARD` / `SECONDJUDGE_TASK_GUARD_DRIFT` | 开启 / 开启 | 插件 Task Guard 控制：`0`、`false`、`off` 或 `no` 可完全关闭 Task Guard，或仅保留本地建议而禁用模型驱动的漂移检查。 |
+
 **提供方路由：**
 
 - **TypeSafe 直连**：设置 `TYPESAFE_API_KEY` 时为默认选项。
@@ -387,7 +451,7 @@ Claude Code、Codex、OpenCode 设置，通用适配器约定，以及 guard 行
 <details>
 <summary><strong>我的数据会去哪里？</strong></summary>
 
-默认情况下，你发送的文本和媒体会前往你配置的决策模型提供方，Second Judge 本身不存储任何内容。可选功能会各自保留本地记录（例如轨迹观察结果和私有证据回执）；证据 CLI 只有在显式授权后才进行云端复核。详见 [docs/EVIDENCE.md](docs/EVIDENCE.md) 和 [examples/trajectory-hook.md](examples/trajectory-hook.md)。
+默认情况下，你发送的文本和媒体会前往你配置的决策模型提供方，Second Judge 本身不存储任何内容。可选功能会各自保留本地记录：轨迹观察结果、脱敏后的影子评估审计记录、完成策略状态与重试账本，以及私有证据回执。证据 CLI 只有在显式授权后才进行云端复核，影子记录从不包含原始提示词、补丁、模型回答或仓库文件内容。详见 [docs/EVIDENCE.md](docs/EVIDENCE.md)、[docs/COMPLETION-SHADOW-EVALUATION.md](docs/COMPLETION-SHADOW-EVALUATION.md) 和 [examples/trajectory-hook.md](examples/trajectory-hook.md)。
 
 </details>
 
@@ -421,11 +485,7 @@ Claude Code、Codex、OpenCode 设置，通用适配器约定，以及 guard 行
 - **它从不运行测试或应用补丁。** `secondjudge_review` 和 `secondjudge_gate` 评估你提供的 diff 和证据。
 - **当后果严重时，请单独核实重要事实。**
 
-请按照 [SECURITY.md](SECURITY.md) 报告漏洞。
-
-### 可选：私有证据与本地复核
-
-**Enhanced Verification** 默认关闭。设置 `SECONDJUDGE_ENHANCED_VERIFICATION=true` 后，可使用独立的 `secondjudge-mcp evidence` CLI：它在仓库之外的受保护任务目录中本地运行受信任的检查，并签署可在接受任务前离线验证的回执。它不会向 MCP 服务器添加文件系统或执行工具，现有 MCP 调用仍使用你配置的提供方。复核默认只在本地进行；云端复核需要显式授权。设置、复核选项、清理、限制与信任边界见 [docs/EVIDENCE.md](docs/EVIDENCE.md)。
+请按照 [SECURITY.md](SECURITY.md) 报告漏洞。Enhanced Verification、hook 门控和完成影子记录均为可选功能；其默认值与信任边界见 [13 个工具之外](#-13-个工具之外)。
 
 <div align="right"><a href="#second-judge"><img src="https://img.shields.io/badge/-BACK_TO_TOP-black?style=flat-square" alt="返回顶部" /></a></div>
 
