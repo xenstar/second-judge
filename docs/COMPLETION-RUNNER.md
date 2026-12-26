@@ -67,9 +67,10 @@ secondjudge-mcp completion check C:\work\my-project
 2. Snapshots HEAD, the exact diff digest, and changed files.
 3. Runs each configured check itself against that snapshot.
 4. Snapshots again and rejects the result if HEAD, diff, or changed-file list moved while checks ran.
-5. Binds results to the exact revision and evaluates the candidate policy.
-6. Persists a private ledger keyed by task, model, policy version, and trusted rule IDs.
-7. Returns JSON with `action` (`approve`, `review`, or `block`), risk, per-check and per-criterion issues, `model_review` details and concrete `next_actions`.
+5. If a model review runs, snapshots the repository once more after the model answers and before accepting or caching that answer. A change or unreadable state discards the stale judgment, returns `block`, skips the ledger, and does not consume a retry; rerun against the final revision.
+6. Binds results to the exact revision and evaluates the candidate policy.
+7. Persists a private ledger keyed by task, model, policy version, and trusted rule IDs.
+8. Returns JSON with `action` (`approve`, `review`, or `block`), risk, per-check and per-criterion issues, `model_review` details and concrete `next_actions`.
 
 ## Opt-in model review
 

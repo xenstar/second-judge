@@ -809,9 +809,57 @@ export async function checkCompletion(
     const modelNeeded = focusedNeeded || semanticNeeded;
     if (!existing && modelNeeded) {
       const reviewer = options.reviewer ?? defaultModelReviewer;
+      let reviewed: Awaited<ReturnType<CompletionModelReviewer["ask"]>>;
       try {
-        const result = await reviewer.ask(buildModelState(policy, semanticDefs, baseInput, boundedPatch), buildModelQuestions(focusedNeeded, semanticDefs), modelName);
-        modelReview.performed = true;
+        reviewed = await reviewer.ask(buildModelState(policy, semanticDefs, baseInput, boundedPatch), buildModelQuestions(focusedNeeded, semanticDefs), modelName);
+      } catch (error) {
+        const reason = safeModelError(error);
+        modelReview.unavailable_reason = reason;
+        const fallback = evaluateCandidate(baseInput, rules);
+        decision = { ...fallback, action: "review", reasons: ["model_review_unavailable"] };
+        let attempts = 0;
+        try {
+          attempts = ledger.tasks[completionTaskKey(baseInput, rules, context)]?.unresolvedAttempts ?? 0;
+        } catch {
+          attempts = 0;
+        }
+        ledgerInfo = { fingerprint, attempts, reused: false, exhausted: false };
+        extraActions.push("Model review could not be completed (" + reason + "). Restore the configured decision-model provider and rerun completion check; this run was not counted against the retry limit.");
+        return makeRunnerReport(baseInput, policy, decision, ledgerInfo, modelReview, run, extraActions);
+      }
+      // The model call yields to other agents and users. Bind its answer to the
+      // checkout still being reviewed before accepting or caching that answer.
+      let reviewDrift: { code: string; message: string } | null = null;
+      try {
+        const latest = snapshot(snapshotPolicy(policy), stateDir);
+        const latestRevision = revisionFromSnapshot(latest);
+        const latestFiles = diffChangedFiles(policy);
+        if (latestRevision.head !== revision.head || latestRevision.diffDigest !== revision.diffDigest || JSON.stringify(latestFiles) !== JSON.stringify(changedFiles)) {
+          reviewDrift = { code: "repository_changed_during_model_review", message: "HEAD, diff digest or changed-file list changed while the model review was running." };
+        }
+      } catch (error) {
+        reviewDrift = { code: "repository_unverifiable_after_model_review", message: "The repository state could not be verified after model review: " + safeModelError(error) };
+      }
+      if (reviewDrift) {
+        const fallback = evaluateCandidate(baseInput, rules);
+        decision = {
+          ...fallback,
+          action: "block",
+          reasons: ["Repository state changed or could not be verified after model review. Rerun the completion check against the final revision."],
+          blockingFindings: [{ id: reviewDrift.code, severity: "blocking", material: true, code: reviewDrift.code, message: reviewDrift.message }],
+        };
+        let attempts = 0;
+        try {
+          attempts = ledger.tasks[completionTaskKey(baseInput, rules, context)]?.unresolvedAttempts ?? 0;
+        } catch {
+          attempts = 0;
+        }
+        ledgerInfo = { fingerprint: "", attempts, reused: false, exhausted: false };
+        extraActions.push("The model review was discarded because " + reviewDrift.message + " Its result was not cached and did not spend a retry; rerun completion check against the final revision.");
+        return makeRunnerReport(baseInput, policy, decision, ledgerInfo, modelReview, run, extraActions);
+      }
+      modelReview.performed = true;
+      const result = reviewed;
         const answers = isObject(result.answers) ? result.answers : {};
         const judgment: CandidateJudgment = {};
         if (focusedNeeded) {
@@ -833,21 +881,6 @@ export async function checkCompletion(
             return update ? { ...criterion, status: update.status } : criterion;
           }),
         };
-      } catch (error) {
-        const reason = safeModelError(error);
-        modelReview.unavailable_reason = reason;
-        const fallback = evaluateCandidate(baseInput, rules);
-        decision = { ...fallback, action: "review", reasons: ["model_review_unavailable"] };
-        let attempts = 0;
-        try {
-          attempts = ledger.tasks[completionTaskKey(baseInput, rules, context)]?.unresolvedAttempts ?? 0;
-        } catch {
-          attempts = 0;
-        }
-        ledgerInfo = { fingerprint, attempts, reused: false, exhausted: false };
-        extraActions.push("Model review could not be completed (" + reason + "). Restore the configured decision-model provider and rerun completion check; this run was not counted against the retry limit.");
-        return makeRunnerReport(baseInput, policy, decision, ledgerInfo, modelReview, run, extraActions);
-      }
     }
     const result = evaluateWithLedger(input, rules, {
       model: modelName,

@@ -574,3 +574,94 @@ test("focused review rejects contradictory score distributions, missing confiden
     assert.equal(confidenceBound.model_review.focused_review.scores.spec_match, null);
   });
 });
+
+test("a change during focused review discards the stale approval without a ledger write or retry", async () => {
+  await withRepo(async ({ repo, env, policyPath, policy }) => {
+    const focusedPolicy = { ...policy, model_review: { focused_review: true, semantic_criteria: false, model: "test/focused" } };
+    init(repo, policyPath, focusedPolicy, false, env);
+    writeFileSync(join(repo, "src", "feature.js"), "export const value = 2;\n");
+    const good = {
+      focused_correctness: scoreAnswer(1.96, 0.92, { 0: 0.01, 1: 0.02, 2: 0.97 }),
+      focused_spec_match: scoreAnswer(1.9, 0.88, { 0: 0.02, 1: 0.06, 2: 0.92 }),
+      focused_test_gap: scoreAnswer(0.05, 0.95, { 0: 0.96, 1: 0.03, 2: 0.01 }),
+    };
+    let calls = 0;
+    const drifting = {
+      async ask() {
+        calls += 1;
+        writeFileSync(join(repo, "docs", "guide.md"), "FAIL during review\n");
+        return { answers: good };
+      },
+    };
+    const ledgerPath = join(completionStateDir(repo, env), "ledger.json");
+    const drifted = await checkCompletion(repo, env, { reviewer: drifting });
+    assert.equal(drifted.action, "block");
+    assert.equal(drifted.risk, "moderate");
+    assert.deepEqual(drifted.reasons, ["Repository state changed or could not be verified after model review. Rerun the completion check against the final revision."]);
+    assert.equal(drifted.blocking_findings[0].code, "repository_changed_during_model_review");
+    assert.equal(drifted.model_review.performed, false);
+    assert.equal(drifted.model_review.focused_review.status, "not_run");
+    assert.equal(drifted.ledger.fingerprint, "");
+    assert.equal(drifted.ledger.attempts, 0);
+    assert.equal(drifted.ledger.reused, false);
+    assert.equal(existsSync(ledgerPath), false, "a stale model judgment must not enter the ledger");
+    assert.match(drifted.next_actions.join(" "), /discarded.*not cached.*did not spend a retry/i);
+
+    writeFileSync(join(repo, "docs", "guide.md"), "Updated guide\n");
+    const stable = {
+      async ask() {
+        calls += 1;
+        return { answers: good };
+      },
+    };
+    const approved = await checkCompletion(repo, env, { reviewer: stable });
+    assert.equal(approved.action, "approve");
+    assert.equal(approved.model_review.performed, true);
+    assert.equal(existsSync(ledgerPath), true);
+    const cached = await checkCompletion(repo, env, { reviewer: stable });
+    assert.equal(cached.action, "approve");
+    assert.equal(cached.ledger.reused, true);
+    assert.equal(cached.model_review.cached, true);
+    assert.equal(calls, 2, "the stale result was not reused and the stable approval was cached");
+  });
+});
+
+test("a change during semantic criterion review discards the answer and leaves prior retry attempts untouched", async () => {
+  await withRepo(async ({ repo, env, policyPath, policy }) => {
+    const semanticPolicy = {
+      ...policy,
+      criteria: [
+        { id: "c1", requirement_id: "r1", text: "Configured check passes.", check_ids: ["tests"], required: true },
+        { id: "c2", requirement_id: "r1", text: "The guide contains the required sentence.", method: "semantic", required: true },
+      ],
+      model_review: { focused_review: false, semantic_criteria: true, model: "test/semantic", min_confidence: 0.7 },
+    };
+    init(repo, policyPath, semanticPolicy, false, env);
+    writeFileSync(join(repo, "docs", "guide.md"), "Broken guide\n");
+    const first = await checkCompletion(repo, env, {
+      reviewer: { async ask() { return { answers: { criterion_c2: passChoice("fail", 0.9) } }; } },
+    });
+    assert.equal(first.action, "block");
+    assert.equal(first.ledger.attempts, 1);
+    const ledgerPath = join(completionStateDir(repo, env), "ledger.json");
+    const beforeLedger = readFileSync(ledgerPath, "utf8");
+    writeFileSync(join(repo, "docs", "guide.md"), "Updated guide\n");
+    const drifting = {
+      async ask() {
+        writeFileSync(join(repo, "docs", "guide.md"), "FAIL during review\n");
+        return { answers: { criterion_c2: passChoice("pass", 0.9) } };
+      },
+    };
+    const drifted = await checkCompletion(repo, env, { reviewer: drifting });
+    assert.equal(drifted.action, "block");
+    assert.equal(drifted.blocking_findings[0].code, "repository_changed_during_model_review");
+    assert.equal(drifted.model_review.performed, false);
+    assert.equal(drifted.model_review.semantic_criteria[0].verdict, "not_run");
+    assert.equal(drifted.ledger.fingerprint, "");
+    assert.equal(drifted.ledger.attempts, 1, "the earlier unresolved attempt is retained without spending another");
+    assert.equal(readFileSync(ledgerPath, "utf8"), beforeLedger, "the stale result is not added to the ledger");
+    assert.equal(drifted.criteria.results.find((item) => item.id === "c2").status, "unknown");
+    assert.match(drifted.next_actions.join(" "), /discarded.*not cached.*did not spend a retry/i);
+  });
+});
+
