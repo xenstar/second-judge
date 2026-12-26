@@ -203,6 +203,10 @@ test("CLI init and check return JSON and exit nonzero for missing scope", async 
   });
 });
 
+function scoreAnswer(score, confidence = 0.9, probabilities) {
+  return { score, confidence, ...(probabilities ? { probabilities } : {}) };
+}
+
 function passChoice(choice, confidence = 0.9, keys = ["pass", "fail", "unresolved"]) {
   const rest = (1 - confidence) / (keys.length - 1);
   return {
@@ -240,9 +244,17 @@ test("opt-in focused review approves moderate code, reuses cached review, and bl
     init(repo, policyPath, focusedPolicy, false, env);
     writeFileSync(join(repo, "src", "feature.js"), "export const value = 2;\n");
     const responses = [
-      { focused_correctness: { score: 2 }, focused_spec_match: { score: 2 }, focused_test_gap: { score: 0 }, focused_confidence: { score: 2 } },
+      {
+        focused_correctness: scoreAnswer(1.96, 0.92, { 0: 0.01, 1: 0.02, 2: 0.97 }),
+        focused_spec_match: scoreAnswer(1.9, 0.88, { 0: 0.02, 1: 0.06, 2: 0.92 }),
+        focused_test_gap: scoreAnswer(0.05, 0.95, { 0: 0.96, 1: 0.03, 2: 0.01 }),
+      },
       {}, // malformed on a later revision
-      { focused_correctness: { score: 0 }, focused_spec_match: { score: 0 }, focused_test_gap: { score: 2 }, focused_confidence: { score: 2 } },
+      {
+        focused_correctness: scoreAnswer(0.04, 0.95, { 0: 0.97, 1: 0.02, 2: 0.01 }),
+        focused_spec_match: scoreAnswer(0.04, 0.94, { 0: 0.97, 1: 0.02, 2: 0.01 }),
+        focused_test_gap: scoreAnswer(1.96, 0.93, { 0: 0.01, 1: 0.02, 2: 0.97 }),
+      },
     ];
     let calls = 0;
     const seen = [];
@@ -261,12 +273,14 @@ test("opt-in focused review approves moderate code, reuses cached review, and bl
     assert.equal(passed.model_review.cached, false);
     assert.equal(passed.model_review.model, "test/focused");
     assert.equal(passed.model_review.focused_review.status, "pass");
-    assert.equal(passed.model_review.focused_review.confidence, 0.9);
-    assert.equal(passed.model_review.focused_review.scores.spec_match, 2);
+    assert.equal(passed.model_review.focused_review.confidence, 0.88);
+    assert.equal(passed.model_review.focused_review.scores.correctness, 1.96);
+    assert.equal(passed.model_review.focused_review.scores.spec_match, 1.9);
+    assert.equal(passed.model_review.focused_review.scores.test_gap, 0.05);
     assert.equal(calls, 1);
     assert.equal(seen[0].model, "test/focused");
     assert.ok(seen[0].questions.focused_correctness);
-    assert.ok(seen[0].questions.focused_confidence);
+    assert.equal(seen[0].questions.focused_confidence, undefined);
     assert.match(seen[0].state.patch, /value = 2/);
     assert.match(passed.limitations.join(" "), /Model review is opt-in and advisory/i);
 
@@ -275,6 +289,9 @@ test("opt-in focused review approves moderate code, reuses cached review, and bl
     assert.equal(cached.ledger.reused, true);
     assert.equal(cached.model_review.cached, true);
     assert.equal(cached.model_review.performed, false);
+    assert.equal(cached.model_review.focused_review.status, "pass");
+    assert.equal(cached.model_review.focused_review.confidence, 0.88);
+    assert.equal(cached.model_review.focused_review.scores.spec_match, 1.9);
     assert.equal(calls, 1, "cached revision must not call the model again");
 
     writeFileSync(join(repo, "src", "feature.js"), "export const value = 3;\n");
@@ -351,6 +368,14 @@ test("semantic criteria use bounded diff evidence and pass, fail, unresolved or 
     assert.match(seen[0].state.patch, /docs\/guide\.md/);
     assert.equal(seen[0].state.patch_truncated, false);
 
+    const cached = await checkCompletion(repo, env, { reviewer });
+    assert.equal(cached.action, "approve");
+    assert.equal(cached.ledger.reused, true);
+    assert.equal(cached.model_review.cached, true);
+    assert.equal(cached.model_review.semantic_criteria[0].verdict, "pass");
+    assert.equal(cached.model_review.semantic_criteria[0].confidence, 0.9);
+    assert.equal(seen.length, 1, "cached semantic decision must not call the model again");
+
     init(repo, policyPath, semanticPolicy, true, env);
     writeFileSync(join(repo, "docs", "guide.md"), "A guide without the install step.\n");
     const failed = await checkCompletion(repo, env, { reviewer });
@@ -398,7 +423,7 @@ test("transient model unavailability fails closed, does not spend a retry attemp
       async ask() {
         calls += 1;
         if (!available) throw new Error("offline network failure sk-test-should-not-leak-12345678");
-        return { answers: { focused_correctness: { score: 0 }, focused_spec_match: { score: 2 }, focused_test_gap: { score: 0 }, focused_confidence: { score: 2 } } };
+        return { answers: { focused_correctness: scoreAnswer(0.04, 0.95, { 0: 0.97, 1: 0.02, 2: 0.01 }), focused_spec_match: scoreAnswer(1.96, 0.95, { 0: 0.01, 1: 0.02, 2: 0.97 }), focused_test_gap: scoreAnswer(0.04, 0.95, { 0: 0.97, 1: 0.02, 2: 0.01 }) } };
       },
     };
     const unavailable = await checkCompletion(repo, env, { reviewer });
@@ -427,5 +452,48 @@ test("transient model unavailability fails closed, does not spend a retry attemp
     assert.equal(reused.ledger.reused, true);
     assert.equal(reused.ledger.attempts, 1);
     assert.equal(calls, 2, "identical revision reuses the stored model-backed result");
+  });
+});
+
+test("focused review rejects contradictory score distributions, missing confidence, and the unresolved middle band", async () => {
+  await withRepo(async ({ repo, env, policyPath, policy }) => {
+    const focusedPolicy = { ...policy, model_review: { focused_review: true, semantic_criteria: false, model: "test/focused", min_confidence: 0.7 } };
+    init(repo, policyPath, focusedPolicy, false, env);
+    const good = {
+      focused_correctness: scoreAnswer(1.96, 0.92, { 0: 0.01, 1: 0.02, 2: 0.97 }),
+      focused_spec_match: scoreAnswer(1.9, 0.88, { 0: 0.02, 1: 0.06, 2: 0.92 }),
+      focused_test_gap: scoreAnswer(0.05, 0.95, { 0: 0.96, 1: 0.03, 2: 0.01 }),
+    };
+    const responses = [
+      // Contradictory: the reported score does not match the distribution mean.
+      { ...good, focused_correctness: scoreAnswer(1.96, 0.92, { 0: 0.5, 1: 0.5, 2: 0 }) },
+      // Missing confidence cannot satisfy min_confidence.
+      { ...good, focused_spec_match: { score: 1.9, probabilities: { 0: 0.02, 1: 0.06, 2: 0.92 } } },
+      // Middle correctness is deliberately unresolved, never approved.
+      { ...good, focused_correctness: scoreAnswer(1.0, 0.92, { 0: 0.1, 1: 0.8, 2: 0.1 }) },
+    ];
+    const reviewer = { async ask() { return { answers: responses.shift() ?? {} }; } };
+
+    writeFileSync(join(repo, "src", "feature.js"), "export const value = 10;\n");
+    const contradictory = await checkCompletion(repo, env, { reviewer });
+    assert.equal(contradictory.action, "block");
+    assert.equal(contradictory.model_review.focused_review.status, "invalid");
+    assert.equal(contradictory.model_review.focused_review.scores.correctness, null);
+
+    writeFileSync(join(repo, "src", "feature.js"), "export const value = 11;\n");
+    const noConfidence = await checkCompletion(repo, env, { reviewer });
+    assert.equal(noConfidence.action, "review");
+    assert.equal(noConfidence.model_review.focused_review.status, "unresolved");
+    assert.equal(noConfidence.model_review.focused_review.confidence, null);
+    assert.equal(noConfidence.model_review.focused_review.scores.spec_match, 1.9);
+    assert.match(noConfidence.next_actions.join(" "), /unresolved.*spec match 1\.9/i);
+
+    init(repo, policyPath, focusedPolicy, true, env);
+    writeFileSync(join(repo, "src", "feature.js"), "export const value = 12;\n");
+    const middle = await checkCompletion(repo, env, { reviewer });
+    assert.equal(middle.action, "review");
+    assert.equal(middle.model_review.focused_review.status, "unresolved");
+    assert.equal(middle.model_review.focused_review.scores.correctness, 1);
+    assert.match(middle.next_actions.join(" "), /correctness 1/i);
   });
 });
