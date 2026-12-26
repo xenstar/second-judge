@@ -1,18 +1,26 @@
 ---
 id: JM-111
 title: Add opt-in model review and semantic criteria to completion runner
-status: To Do
+status: In Progress
 assignee:
   - '@assistant'
 created_date: '2026-12-26T06:55:18Z'
-labels:
-  - Judge:Xen
-milestone: m-10 - v0.21.0---completion-gate-evaluation
+updated_date: '2026-12-26T06:56:10Z'
+field_updated_at:
+  status: '2026-12-26T06:56:10.161Z'
+  assignee: '2026-12-26T06:56:10.161Z'
+  labels: '2026-12-26T06:56:10.161Z'
+  content: '2026-12-26T06:56:10.162Z'
+labels: []
+milestone: m-10 - v0.21.0---trusted-completion-runner
 dependencies: []
 ordinal: 126000
 workflow_history:
   - at: '2026-12-26T06:55:22Z'
     status: To Do
+  - at: '2026-12-26T06:56:10Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
