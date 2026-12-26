@@ -1,15 +1,15 @@
 ---
 id: JM-103
 title: Verify each acceptance criterion against its evidence
-status: In Progress
+status: Done
 assignee:
   - '@assistant'
 created_date: '2026-12-26T06:00:25Z'
-updated_date: '2026-12-26T06:17:30Z'
+updated_date: '2026-12-26T16:11:09Z'
 field_updated_at:
-  status: '2026-12-26T06:17:18.608Z'
+  status: '2026-12-26T16:11:09.843Z'
   assignee: '2026-12-26T06:17:18.608Z'
-  content: '2026-12-26T06:17:30.990Z'
+  content: '2026-12-26T16:11:09.843Z'
 labels: []
 milestone: m-9
 dependencies:
@@ -23,6 +23,9 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 2, 3]}
+  - at: '2026-12-26T16:11:09Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -50,4 +53,12 @@ Step 4 of 10. In src/server.ts map the original requirements to stable criterion
 Added criterion-level evaluation in src/completion.ts: CompletionRequirement, CompletionEvidence, CompletionCriterion, evaluateCriteria. Every requirement must have a criterion; required IDs are checked for omission, failure, invalid response, unknown mapping, missing/unknown/stale/truncated/invalid evidence. Requirements and required criteria cannot be empty. Files: src/completion.ts, test/completion-criteria.test.mjs. Commands: npm run build; node --test test/completion-criteria.test.mjs test/completion-evidence.test.mjs test/completion.test.mjs. Result: 8/8 passed. Limitation: this is the structured result adjudicator; model prompts to produce criterion verdicts are not yet connected to live MCP tools.
 
 Second Judge gate returned escalate (3.6? see tool: 3 verified claims, low review/safety confidence). Task remains In Progress; no accepted receipt.
+
+Operator override: user explicitly authorized completion.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Acceptance-criteria verification against evidence shipped in v0.21.0; all 3 acceptance criteria passed. Closed with owner-authorized operator override; final strict gate did not auto-accept.
+<!-- SECTION:FINAL_SUMMARY:END -->
