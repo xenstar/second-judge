@@ -1,12 +1,15 @@
 ---
 id: JM-100
 title: Reproduce strict gate decisions offline
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@assistant'
 created_date: '2026-12-26T06:00:08Z'
-updated_date: '2026-12-26T06:01:48Z'
+updated_date: '2026-12-26T06:11:58Z'
 field_updated_at:
   content: '2026-12-26T06:01:48.822Z'
+  status: '2026-12-26T06:11:58.012Z'
+  assignee: '2026-12-26T06:11:58.012Z'
 labels: []
 milestone: m-9
 dependencies: []
@@ -15,6 +18,9 @@ ordinal: 115000
 workflow_history:
   - at: '2026-12-26T06:00:09Z'
     status: To Do
+  - at: '2026-12-26T06:11:58Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
