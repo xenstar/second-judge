@@ -42,9 +42,9 @@ Calibration and held-out reports are separate and both meet the proposed synthet
 ## Unresolved cases and limitations
 
 - **No independent field labels.** The public fixture is synthetic; a private, sanitized historical set with labels recorded before scores are revealed and disagreement resolution is still required before making field-accuracy claims.
-- **No live trusted runner.** `bindRequiredChecks` validates structured results from a trusted runner, but no runner integration currently emits provenance, command results and revision digests.
-- **No live criterion model wiring.** `evaluateCriteria` adjudicates structured criterion results; prompt/tool wiring for generating those verdicts is not connected to MCP tools.
-- **Offline candidate only.** `evaluateCandidate` and `evaluateWithLedger` are pure APIs; there is no MCP argument, environment flag, hook activation path or persisted ledger yet.
+- **Opt-in deterministic runner only.** `secondjudge-mcp completion check` now runs owner-configured checks itself, binds results to the exact revision and persists the dedup/retry ledger. It does not perform focused model review or issue receipts; see [COMPLETION-RUNNER.md](COMPLETION-RUNNER.md).
+- **No live criterion model wiring.** `evaluateCriteria` adjudicates structured criterion results; prompt/tool wiring for generating semantic criterion verdicts is not connected to MCP tools.
+- **No automatic activation.** `evaluateCandidate` and `completion check` are opt-in advisory paths; there is no MCP argument, hook activation path, or automatic policy switch. Strict gate remains the completion authority.
 - **High and critical work remains held by design.** Approval requires strict review plus human authorization bound to the exact reviewed diff and task-completion scope. Completion never grants deploy or privileged permission.
 - **Offline client checks only.** Codex and OpenCode parity tests exercise the real local parsers and hooks, not live sessions or the Codex signed Enhanced Verification path.
 - **Fixture rule defaults.** Risk path rules are conservative built-in defaults; project-specific trusted rule loading is not implemented.
@@ -88,6 +88,7 @@ The candidate is not wired into any live policy, so there is nothing to turn off
 | JM-106 deduplication and retry cap | `8fa9959` |
 | JM-107 shadow comparison | `030fdb1` |
 | JM-108 client parity | `a10262f` |
-| JM-109 read-only triage and handoff | branch head on `task-JM-109` |
+| JM-109 read-only triage and handoff | `c21af79` |
+| JM-110 trusted completion runner | branch head on `task-JM-110` |
 
 All tasks remain In Progress in Backlog because each strict gate returned review or escalate rather than an accepted auto receipt. No operator override was used, and no work was marked Done.

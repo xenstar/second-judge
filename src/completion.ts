@@ -715,7 +715,8 @@ function taskScopeKey(input: CompletionCaseInput, rules: ProjectRules, context: 
     taskId: input.taskId ?? input.id ?? null,
     model: context.model,
     policyVersion,
-    revision: input.revision,
+    // The unresolved-attempt counter follows the task until a genuine approval,
+    // so changing code slightly cannot silently reset the retry budget.
     rules: { requiredCheckIds: sortedUnique(rules.requiredCheckIds), requiredCriterionIds: sortedUnique(rules.requiredCriterionIds) },
   }));
 }
