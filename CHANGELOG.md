@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.0
+
+### Added
+
+- Added Second Judge identity icons to the Codex plugin, MCP server, and all 13 MCP tools, plus an optional icon treatment for the OpenCode Desktop composer pill.
+- Refreshed the README and homepage copy around Second Judge's 13 judgment tools and completion-gate workflow.
+
 ## 0.21.0
 
 ### Added
