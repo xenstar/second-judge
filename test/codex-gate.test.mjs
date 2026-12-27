@@ -104,6 +104,28 @@ test("plugin manifest, marketplace, hooks, and bundled skill are wired consisten
   assert.deepEqual(portableInterface, plugin.interface);
   assert.equal(portableInterface.shortDescription.length <= 30, true);
   assert.equal(portableInterface.category, "Developer Tools");
+  assert.equal(portableInterface.logo, "./assets/logo.png");
+  assert.equal(portableInterface.composerIcon, "./assets/logo.svg");
+  assert.equal(portableInterface.brandColor, "#4059FF");
+  assert.equal(plugin.interface.logo, portableInterface.logo);
+  assert.equal(plugin.interface.composerIcon, portableInterface.composerIcon);
+  assert.equal(plugin.interface.brandColor, portableInterface.brandColor);
+  assert.equal(fs.existsSync(path.join(pluginRoot, portableInterface.logo)), true);
+  assert.equal(fs.existsSync(path.join(pluginRoot, portableInterface.composerIcon)), true);
+  assert.equal(
+    fs.readFileSync(path.join(pluginRoot, "assets", "logo.png")).equals(
+      fs.readFileSync(path.join(repoRoot, "docs", "assets", "brand", "icon-192.png")),
+    ),
+    true,
+    "plugin logo must match the approved raster mark",
+  );
+  assert.equal(
+    fs.readFileSync(path.join(pluginRoot, "assets", "logo.svg")).equals(
+      fs.readFileSync(path.join(repoRoot, "docs", "assets", "brand", "secondjudge-mark.svg")),
+    ),
+    true,
+    "plugin composer icon must match the approved SVG mark",
+  );
   assert.equal("interface" in portable, false);
   assert.equal("hooks" in portable, false);
   assert.equal("skills" in portable, false);

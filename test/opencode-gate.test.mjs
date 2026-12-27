@@ -620,3 +620,52 @@ test("hot reload evicts a stale CJS Task Guard and tolerates older optional APIs
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("optional Desktop GUI companion exposes the Second Judge composer pill", () => {
+  const sourceDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "examples", "opencode-gate");
+  const guiDir = path.join(sourceDir, "gui");
+  const manifest = fs.readFileSync(path.join(guiDir, "plugin.toml"), "utf8");
+  const icon = fs.readFileSync(path.join(guiDir, "icons", "logo.svg"), "utf8");
+  const init = fs.readFileSync(path.join(guiDir, "init.js"), "utf8");
+
+  assert.ok(manifest.includes('id = "secondjudge-gui"'));
+  assert.ok(manifest.includes('name = "Second Judge"'));
+  assert.ok(manifest.includes('contract = "1.22"'));
+  assert.ok(manifest.includes('entry = "init.js"'));
+  assert.ok(manifest.includes('license = "MIT"'));
+
+  assert.match(icon, /\bviewBox="0 0 24 24"/);
+  assert.match(icon, /\bcurrentColor\b/);
+  assert.doesNotMatch(icon, /#[0-9a-f]{3,8}\b/i, "GUI icons must follow the host text color");
+  assert.doesNotMatch(icon, /\bid\s*=/i, "GUI icons must not declare SVG ids");
+  assert.doesNotMatch(icon, /<script\b|\bon[a-z]+\s*=|(?:xlink:)?href\s*=/i, "GUI icons must remain sanitized");
+
+  let contributions;
+  const fakeRequire = (specifier) => {
+    assert.equal(specifier, "@opencode/plugin");
+    return {
+      defineWindow(setup) {
+        const pills = [];
+        setup({
+          AddComposerPill(spec) {
+            pills.push(spec);
+          },
+        });
+        return pills;
+      },
+    };
+  };
+  const pluginModule = { exports: {} };
+  new Function("require", "module", "exports", init)(fakeRequire, pluginModule, pluginModule.exports);
+  contributions = pluginModule.exports;
+
+  assert.equal(contributions.length, 1);
+  const pill = contributions[0];
+  assert.equal(pill.id, "secondjudge");
+  assert.equal(pill.order, 20);
+  assert.deepEqual(pill.show(), {
+    label: "Second Judge",
+    icon: "logo",
+    title: "Second Judge gate and advisory checks are enabled",
+  });
+});
